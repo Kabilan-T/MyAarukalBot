@@ -7,6 +7,13 @@
   <xacro:property name="femur_offset_y" value="-0.0645"/>
   <xacro:property name="femur_offset_z" value="-0.0145"/>
 
+  <!-- Tip of the tibia mesh, farthest vertex from the tibia joint origin.
+       Marks the actual foot contact point, which no joint in this chain
+       otherwise identifies. See aarukal_description/scripts/. -->
+  <xacro:property name="tibia_tip_x" value="0.0015"/>
+  <xacro:property name="tibia_tip_y" value="0.1604"/>
+  <xacro:property name="tibia_tip_z" value="0.0302"/>
+
   <xacro:property name="joint_effort" value="2.8"/>
   <xacro:property name="joint_velocity" value="5.6548668"/>
   <xacro:property name="joint_lower" value="-2.6179939"/>
@@ -120,13 +127,13 @@
     <joint name="coxa_bracket_joint_${suffix}" type="fixed">
       <parent link="coxa_${suffix}"/>
       <child link="coxa_bracket_${suffix}"/>
-      <origin xyz="0 -0.054 0" rpy="0 1.5704 3.14159"/>
+      <origin xyz="0 -0.054 0" rpy="0 ${pi/2} ${pi}"/>
     </joint>
 
     <joint name="femur_joint_${suffix}" type="revolute">
       <parent link="coxa_bracket_${suffix}"/>
       <child link="femur_${suffix}"/>
-      <origin xyz="0 0 0" rpy="0 3.14159 3.14159"/>
+      <origin xyz="0 0 0" rpy="0 ${pi} ${pi}"/>
       <axis xyz="1 0 0"/>
       <limit effort="${joint_effort}" velocity="${joint_velocity}"
              lower="${joint_lower}" upper="${joint_upper}"/>
@@ -135,10 +142,20 @@
     <joint name="tibia_joint_${suffix}" type="revolute">
       <parent link="femur_${suffix}"/>
       <child link="tibia_${suffix}"/>
-      <origin xyz="0 ${femur_offset_y} ${femur_offset_z}" rpy="-1.5707 0 3.14159"/>
+      <origin xyz="0 ${femur_offset_y} ${femur_offset_z}" rpy="${-pi/2} 0 ${pi}"/>
       <axis xyz="1 0 0"/>
       <limit effort="${joint_effort}" velocity="${joint_velocity}"
              lower="${joint_lower}" upper="${joint_upper}"/>
+    </joint>
+
+    <!-- Foot contact point. Fixed offset to the tip of the tibia mesh -
+         see tibia_tip_* above. Nothing upstream defines this otherwise. -->
+    <link name="tip_${suffix}"/>
+
+    <joint name="tip_joint_${suffix}" type="fixed">
+      <parent link="tibia_${suffix}"/>
+      <child link="tip_${suffix}"/>
+      <origin xyz="${tibia_tip_x} ${tibia_tip_y} ${tibia_tip_z}" rpy="0 0 0"/>
     </joint>
 
   </xacro:macro>

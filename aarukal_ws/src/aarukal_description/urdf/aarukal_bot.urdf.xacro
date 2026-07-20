@@ -29,7 +29,7 @@
   <xacro:property name="mount_y" value="0.06164"/>
   <xacro:property name="mount_y_mid" value="0.1034"/>
   <xacro:property name="mount_z" value="0.001116"/>
-  <xacro:property name="mount_pitch" value="4.7123"/>
+  <xacro:property name="mount_pitch" value="${3*pi/2}"/>
 
   <!-- Root frame. Kept separate from body_link so that anything attaching to the
        robot has a stable frame that does not move if the body geometry changes. -->
