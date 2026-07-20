@@ -3,7 +3,10 @@ project(aarukal_description)
 
 find_package(ament_cmake REQUIRED)
 
-# Nothing to install yet. Model, meshes and launch files arrive with stage 1.
+install(
+  DIRECTORY urdf meshes launch rviz
+  DESTINATION share/${PROJECT_NAME}
+)
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)

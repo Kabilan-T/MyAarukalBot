@@ -1,0 +1,77 @@
+<?xml version="1.0"?>
+<robot name="aarukal_bot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- aarukal_bot: six-legged robot, 18 revolute joints.
+       Geometry adapted from PhantomX; see meshes/THIRD_PARTY.md. -->
+
+  <xacro:include filename="$(find aarukal_description)/urdf/leg.xacro"/>
+
+  <!-- Anodized-aluminium palette, one colour per part. -->
+  <material name="aarukal_body_navy">
+    <color rgba="0.16 0.18 0.22 1.0"/>
+  </material>
+  <material name="aarukal_bracket_gunmetal">
+    <color rgba="0.22 0.24 0.26 1.0"/>
+  </material>
+  <material name="aarukal_coxa_graphite">
+    <color rgba="0.35 0.36 0.38 1.0"/>
+  </material>
+  <material name="aarukal_femur_graphite">
+    <color rgba="0.28 0.29 0.31 1.0"/>
+  </material>
+  <material name="aarukal_tibia_silver">
+    <color rgba="0.70 0.71 0.73 1.0"/>
+  </material>
+
+  <!-- Leg mount positions on the body. The PhantomX body is rectangular, so the
+       middle legs sit at a different radius than the front and rear pairs. -->
+  <xacro:property name="mount_x" value="0.1248"/>
+  <xacro:property name="mount_y" value="0.06164"/>
+  <xacro:property name="mount_y_mid" value="0.1034"/>
+  <xacro:property name="mount_z" value="0.001116"/>
+  <xacro:property name="mount_pitch" value="4.7123"/>
+
+  <!-- Root frame. Kept separate from body_link so that anything attaching to the
+       robot has a stable frame that does not move if the body geometry changes. -->
+  <link name="base_link"/>
+
+  <joint name="base_to_body" type="fixed">
+    <parent link="base_link"/>
+    <child link="body_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <link name="body_link">
+    <inertial>
+      <!-- Chassis, battery and controller. See scripts/compute_link_inertia.py. -->
+      <origin xyz="-0.003640 0.000244 0.003339" rpy="0 0 0"/>
+      <mass value="0.8500"/>
+      <inertia ixx="2.984e-03" ixy="-5.366e-06" ixz="-6.245e-06"
+               iyy="6.178e-03" iyz="-6.847e-07" izz="8.912e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://aarukal_description/meshes/body.STL"/>
+      </geometry>
+      <material name="aarukal_body_navy"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://aarukal_description/meshes/body_coll.STL"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- right side: front, middle, rear -->
+  <xacro:leg suffix="rf" xyz="${mount_x} ${-mount_y} ${mount_z}"     rpy="0 ${mount_pitch} ${ pi/4}"/>
+  <xacro:leg suffix="rm" xyz="0 ${-mount_y_mid} ${mount_z}"          rpy="0 ${mount_pitch} 0"/>
+  <xacro:leg suffix="rr" xyz="${-mount_x} ${-mount_y} ${mount_z}"    rpy="0 ${mount_pitch} ${-pi/4}"/>
+
+  <!-- left side: front, middle, rear -->
+  <xacro:leg suffix="lf" xyz="${mount_x} ${mount_y} ${mount_z}"      rpy="0 ${mount_pitch} ${ 3*pi/4}"/>
+  <xacro:leg suffix="lm" xyz="0 ${mount_y_mid} ${mount_z}"           rpy="0 ${mount_pitch} ${ pi}"/>
+  <xacro:leg suffix="lr" xyz="${-mount_x} ${mount_y} ${mount_z}"     rpy="0 ${mount_pitch} ${ 5*pi/4}"/>
+
+</robot>
