@@ -1,0 +1,21 @@
+# --- colcon workspace ---------------------------------------------------
+aarukal_ws/build/
+aarukal_ws/install/
+aarukal_ws/log/
+
+# --- python -------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# --- root-level markdown is local; only the README is tracked -----------
+/*.md
+!/README.md
+
+# --- editors / os -------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+.DS_Store

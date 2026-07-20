@@ -1,0 +1,14 @@
+cmake_minimum_required(VERSION 3.8)
+project(aarukal_description)
+
+find_package(ament_cmake REQUIRED)
+
+# Nothing to install yet. Model, meshes and launch files arrive with stage 1.
+
+if(BUILD_TESTING)
+  find_package(ament_lint_auto REQUIRED)
+  set(ament_cmake_copyright_FOUND TRUE)
+  ament_lint_auto_find_test_dependencies()
+endif()
+
+ament_package()
