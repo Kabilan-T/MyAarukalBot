@@ -6,6 +6,12 @@
 
   <xacro:include filename="$(find aarukal_description)/urdf/leg.xacro"/>
 
+  <!-- Weld base_link to the world, for spawning in Gazebo before any
+       controller exists to hold a pose. Off by default; RViz and
+       robot_state_publisher ignore an arg they weren't passed. -->
+  <xacro:arg name="fix_base" default="false"/>
+  <xacro:property name="fix_base" value="$(arg fix_base)"/>
+
   <!-- Anodized-aluminium palette, one colour per part. -->
   <material name="aarukal_body_navy">
     <color rgba="0.16 0.18 0.22 1.0"/>
@@ -34,6 +40,20 @@
   <!-- Root frame. Kept separate from body_link so that anything attaching to the
        robot has a stable frame that does not move if the body geometry changes. -->
   <link name="base_link"/>
+
+  <xacro:if value="${fix_base}">
+    <link name="world"/>
+    <joint name="world_to_base" type="fixed">
+      <parent link="world"/>
+      <child link="base_link"/>
+      <!-- Rest-pose foot height is ~-0.174 relative to body_link. 0.17 (a
+           razor-thin 3.7mm overlap) looked fine in a short test but drifted
+           out of reliable contact after the joints settled slightly over a
+           longer-running session - damping resists motion, it doesn't lock
+           position perfectly forever. 0.15 gives a solid ~2.4cm margin. -->
+      <origin xyz="0 0 0.15" rpy="0 0 0"/>
+    </joint>
+  </xacro:if>
 
   <joint name="base_to_body" type="fixed">
     <parent link="base_link"/>
@@ -73,5 +93,53 @@
   <xacro:leg suffix="lf" xyz="${mount_x} ${mount_y} ${mount_z}"      rpy="0 ${mount_pitch} ${ 3*pi/4}"/>
   <xacro:leg suffix="lm" xyz="0 ${mount_y_mid} ${mount_z}"           rpy="0 ${mount_pitch} ${ pi}"/>
   <xacro:leg suffix="lr" xyz="${-mount_x} ${mount_y} ${mount_z}"     rpy="0 ${mount_pitch} ${ 5*pi/4}"/>
+
+  <!-- IMU, mounted at body_link's own computed centre of mass so its
+       reading isn't contaminated by lever-arm/centripetal effects from
+       being offset from the point the body actually rotates about. -->
+  <link name="imu_link">
+    <inertial>
+      <mass value="0.001"/>
+      <inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/>
+    </inertial>
+  </link>
+
+  <joint name="imu_joint" type="fixed">
+    <parent link="body_link"/>
+    <child link="imu_link"/>
+    <origin xyz="-0.003640 0.000244 0.003339" rpy="0 0 0"/>
+  </joint>
+
+  <gazebo reference="imu_link">
+    <sensor name="imu" type="imu">
+      <always_on>true</always_on>
+      <update_rate>100</update_rate>
+      <topic>imu</topic>
+      <!-- Realistic, not privileged: a real MEMS IMU is noisy. Figures are
+           reasonable low-cost-IMU defaults, not a specific datasheet. -->
+      <imu>
+        <angular_velocity>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>0.0003</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>0.0003</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>0.0003</stddev></noise></z>
+        </angular_velocity>
+        <linear_acceleration>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>0.017</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>0.017</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>0.017</stddev></noise></z>
+        </linear_acceleration>
+      </imu>
+    </sensor>
+  </gazebo>
+
+  <!-- Publishes every joint's actual simulated position to
+       /world/<world>/model/aarukal_bot/joint_state (gz.msgs.Model), bridged
+       to /joint_states in aarukal_gazebo/launch/spawn.launch.py. Ignored
+       outside Gazebo (RViz, robot_state_publisher parse but don't act on
+       <gazebo> tags). -->
+  <gazebo>
+    <plugin filename="gz-sim-joint-state-publisher-system"
+            name="gz::sim::systems::JointStatePublisher"/>
+  </gazebo>
 
 </robot>
