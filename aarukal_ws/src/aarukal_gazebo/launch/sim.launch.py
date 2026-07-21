@@ -6,19 +6,44 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription, SetEnvironmentVariable
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, SetEnvironmentVariable
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import Command, EnvironmentVariable, PathJoinSubstitution
+from launch.substitutions import (
+    Command,
+    EnvironmentVariable,
+    LaunchConfiguration,
+    PathJoinSubstitution,
+)
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
+    fix_base = DeclareLaunchArgument(
+        "fix_base",
+        default_value="true",
+        description="Weld base_link to the world. False lets the robot stand/fall under gravity.",
+    )
+    # Only fix_base:=true has its own height offset; set this explicitly otherwise.
+    spawn_z = DeclareLaunchArgument(
+        "spawn_z",
+        default_value="0.0",
+        description="Spawn height (m). Only needed with fix_base:=false.",
+    )
+
     description_pkg = FindPackageShare("aarukal_description")
     model = PathJoinSubstitution([description_pkg, "urdf", "aarukal_bot.urdf.xacro"])
+    controllers_config = PathJoinSubstitution(
+        [FindPackageShare("aarukal_gazebo"), "config", "controllers.yaml"]
+    )
     robot_description = ParameterValue(
-        Command(["xacro ", model, " fix_base:=true"]), value_type=str
+        Command([
+            "xacro ", model,
+            " fix_base:=", LaunchConfiguration("fix_base"),
+            " controllers_config:=", controllers_config,
+        ]),
+        value_type=str,
     )
 
     # SDF mesh URIs resolve against GZ_SIM_RESOURCE_PATH, not the ROS package path.
@@ -54,6 +79,8 @@ def generate_launch_description():
 
     return LaunchDescription(
         [
+            fix_base,
+            spawn_z,
             resource_path,
             gz_sim,
             Node(
@@ -66,8 +93,6 @@ def generate_launch_description():
                 executable="parameter_bridge",
                 arguments=[
                     "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock",
-                    "/world/sim_world/model/aarukal_bot/joint_state"
-                    "@sensor_msgs/msg/JointState[gz.msgs.Model",
                     "/imu@sensor_msgs/msg/Imu[gz.msgs.IMU",
                     "/camera/image@sensor_msgs/msg/Image[gz.msgs.Image",
                     "/camera/depth_image@sensor_msgs/msg/Image[gz.msgs.Image",
@@ -76,7 +101,6 @@ def generate_launch_description():
                     *contact_bridge_args,
                 ],
                 remappings=[
-                    ("/world/sim_world/model/aarukal_bot/joint_state", "/joint_states"),
                     ("/imu", "/imu/data"),
                     *contact_remappings,
                 ],
@@ -84,7 +108,11 @@ def generate_launch_description():
             Node(
                 package="ros_gz_sim",
                 executable="create",
-                arguments=["-topic", "robot_description", "-name", "aarukal_bot"],
+                arguments=[
+                    "-topic", "robot_description",
+                    "-name", "aarukal_bot",
+                    "-z", LaunchConfiguration("spawn_z"),
+                ],
             ),
             # Gazebo merges the fixed-joint chain into one link, so the
             # camera's frame_id isn't camera_link. Bridge the two names.
@@ -95,6 +123,18 @@ def generate_launch_description():
                     "--frame-id", "camera_link",
                     "--child-frame-id", "aarukal_bot/base_link/camera",
                 ],
+            ),
+            # controller_manager lives inside Gazebo's process (loaded by the
+            # gz_ros2_control plugin); spawner just waits for its services.
+            Node(
+                package="controller_manager",
+                executable="spawner",
+                arguments=["joint_state_broadcaster"],
+            ),
+            Node(
+                package="controller_manager",
+                executable="spawner",
+                arguments=["leg_controller"],
             ),
         ]
     )

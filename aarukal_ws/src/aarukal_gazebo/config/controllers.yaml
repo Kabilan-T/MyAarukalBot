@@ -1,0 +1,31 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 100
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    leg_controller:
+      type: position_controllers/JointGroupPositionController
+
+leg_controller:
+  ros__parameters:
+    joints:
+      - coxa_joint_rf
+      - femur_joint_rf
+      - tibia_joint_rf
+      - coxa_joint_rm
+      - femur_joint_rm
+      - tibia_joint_rm
+      - coxa_joint_rr
+      - femur_joint_rr
+      - tibia_joint_rr
+      - coxa_joint_lf
+      - femur_joint_lf
+      - tibia_joint_lf
+      - coxa_joint_lm
+      - femur_joint_lm
+      - tibia_joint_lm
+      - coxa_joint_lr
+      - femur_joint_lr
+      - tibia_joint_lr

@@ -9,6 +9,10 @@
   <xacro:arg name="fix_base" default="false"/>
   <xacro:property name="fix_base" value="$(arg fix_base)"/>
 
+  <!-- Path to the ros2_control controller_manager YAML. Supplied by whichever
+       launch file actually brings up controllers; empty is harmless for RViz-only use. -->
+  <xacro:arg name="controllers_config" default=""/>
+
   <!-- Anodized-aluminium palette, one colour per part. -->
   <material name="aarukal_body_navy">
     <color rgba="0.16 0.18 0.22 1.0"/>
@@ -172,10 +176,26 @@
     </sensor>
   </gazebo>
 
-  <!-- Joint states, bridged to /joint_states in aarukal_gazebo/launch/sim.launch.py. -->
+  <!-- Position command + position/velocity feedback for all 18 leg joints. -->
+  <ros2_control name="aarukal_bot_system" type="system">
+    <hardware>
+      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
+    <xacro:leg_ros2_control suffix="rf"/>
+    <xacro:leg_ros2_control suffix="rm"/>
+    <xacro:leg_ros2_control suffix="rr"/>
+    <xacro:leg_ros2_control suffix="lf"/>
+    <xacro:leg_ros2_control suffix="lm"/>
+    <xacro:leg_ros2_control suffix="lr"/>
+  </ros2_control>
+
+  <!-- Loads controller_manager into Gazebo. joint_state_broadcaster (spawned in
+       sim.launch.py) now publishes /joint_states; replaces the old standalone
+       joint-state-publisher plugin. -->
   <gazebo>
-    <plugin filename="gz-sim-joint-state-publisher-system"
-            name="gz::sim::systems::JointStatePublisher"/>
+    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(arg controllers_config)</parameters>
+    </plugin>
   </gazebo>
 
 </robot>

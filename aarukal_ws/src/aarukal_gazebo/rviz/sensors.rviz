@@ -38,7 +38,7 @@ Visualization Manager:
       Show Axes: true
   Global Options:
     Background Color: 48; 48; 48
-    Fixed Frame: world
+    Fixed Frame: base_link
     Frame Rate: 30
   Tools:
     - Class: rviz_default_plugins/MoveCamera

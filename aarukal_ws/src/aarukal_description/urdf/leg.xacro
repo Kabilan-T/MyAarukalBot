@@ -21,6 +21,12 @@
   <xacro:property name="joint_damping" value="0.2"/>
   <xacro:property name="joint_friction" value="0.1"/>
 
+  <!-- gz_ros2_control simulates position control as an internal P-controller on
+       effort; without this gain it applies zero force regardless of the
+       commanded position. Starting guess, not tuned - watch for oscillation
+       (too high) vs sluggish/no motion (too low). -->
+  <xacro:property name="joint_position_gain" value="10"/>
+
   <!-- Inertials from scripts/compute_link_inertia.py; re-run if masses/meshes change. -->
 
   <xacro:macro name="leg" params="suffix xyz rpy">
@@ -173,6 +179,29 @@
       </sensor>
     </gazebo>
 
+  </xacro:macro>
+
+  <!-- ros2_control interfaces for one leg's 3 revolute joints, called once per suffix
+       from the <ros2_control> block in aarukal_bot.urdf.xacro. -->
+  <xacro:macro name="leg_ros2_control" params="suffix">
+    <joint name="coxa_joint_${suffix}">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <param name="position_proportional_gain">${joint_position_gain}</param>
+    </joint>
+    <joint name="femur_joint_${suffix}">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <param name="position_proportional_gain">${joint_position_gain}</param>
+    </joint>
+    <joint name="tibia_joint_${suffix}">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <param name="position_proportional_gain">${joint_position_gain}</param>
+    </joint>
   </xacro:macro>
 
 </robot>

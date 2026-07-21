@@ -4,7 +4,7 @@ project(aarukal_gazebo)
 find_package(ament_cmake REQUIRED)
 
 install(
-  DIRECTORY launch worlds rviz
+  DIRECTORY launch worlds rviz config
   DESTINATION share/${PROJECT_NAME}
 )
 
