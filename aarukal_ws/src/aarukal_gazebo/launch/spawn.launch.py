@@ -32,7 +32,7 @@ def generate_launch_description():
     )
 
     world = PathJoinSubstitution(
-        [FindPackageShare("aarukal_gazebo"), "worlds", "aarukal_world.sdf"]
+        [FindPackageShare("aarukal_gazebo"), "worlds", "aarukal_world_objects.sdf"]
     )
 
     # Contact sensors ignore any <topic> override and always publish on
@@ -73,6 +73,10 @@ def generate_launch_description():
                     "/world/aarukal_world/model/aarukal_bot/joint_state"
                     "@sensor_msgs/msg/JointState[gz.msgs.Model",
                     "/imu@sensor_msgs/msg/Imu[gz.msgs.IMU",
+                    "/camera/image@sensor_msgs/msg/Image[gz.msgs.Image",
+                    "/camera/depth_image@sensor_msgs/msg/Image[gz.msgs.Image",
+                    "/camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo",
+                    "/camera/points@sensor_msgs/msg/PointCloud2[gz.msgs.PointCloudPacked",
                     *contact_bridge_args,
                 ],
                 remappings=[
@@ -85,6 +89,16 @@ def generate_launch_description():
                 package="ros_gz_sim",
                 executable="create",
                 arguments=["-topic", "robot_description", "-name", "aarukal_bot"],
+            ),
+            # Gazebo merges the fixed-joint chain into one link, so the
+            # camera's frame_id isn't camera_link. Bridge the two names.
+            Node(
+                package="tf2_ros",
+                executable="static_transform_publisher",
+                arguments=[
+                    "--frame-id", "camera_link",
+                    "--child-frame-id", "aarukal_bot/base_link/camera",
+                ],
             ),
         ]
     )

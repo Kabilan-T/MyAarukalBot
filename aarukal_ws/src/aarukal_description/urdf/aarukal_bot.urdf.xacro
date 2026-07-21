@@ -132,6 +132,69 @@
     </sensor>
   </gazebo>
 
+  <!-- Camera, front edge of the body (body_coll.STL's front face is at
+       x=0.1365 - see aarukal_gazebo verification). No specific use case yet;
+       generic specs, revisit when one exists. -->
+  <link name="camera_link">
+    <inertial>
+      <mass value="0.072"/>
+      <inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/>
+    </inertial>
+    <!-- Mesh's native frame: long (90mm) axis along local X, lens along
+         local Z. Rotated here (not on the joint, so camera_link's own
+         frame - and any sensor attached to it - stays simply forward-
+         aligned with the body) so the long axis lies along Y and the
+         lens faces +X. Verified numerically, not by eye. -->
+    <visual>
+      <origin xyz="0 0 0" rpy="${pi/2} 0 ${pi/2}"/>
+      <geometry>
+        <mesh filename="package://aarukal_description/meshes/d435.dae"/>
+      </geometry>
+    </visual>
+  </link>
+
+  <joint name="camera_joint" type="fixed">
+    <parent link="body_link"/>
+    <child link="camera_link"/>
+    <origin xyz="0.10 0 0.04" rpy="0 0 0"/>
+  </joint>
+
+  <!-- RGBD camera, matching the real D435i's actual capability (depth +
+       colour from one physical device) - one sensor, not two. Publishes
+       <topic>/image (colour), /depth_image, /camera_info and /points
+       (PointCloud2) - confirmed against the installed gz-sensors library,
+       not assumed. FOV/resolution/range from the real datasheet: 87x58
+       deg, 1280x720, 0.1-3m usable depth range. -->
+  <gazebo reference="camera_link">
+    <sensor name="camera" type="rgbd_camera">
+      <update_rate>30</update_rate>
+      <topic>camera</topic>
+      <camera>
+        <horizontal_fov>1.518</horizontal_fov>
+        <image>
+          <width>1280</width>
+          <height>720</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip>
+          <near>0.1</near>
+          <far>10.0</far>
+        </clip>
+        <depth_camera>
+          <clip>
+            <near>0.1</near>
+            <far>3.0</far>
+          </clip>
+        </depth_camera>
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>0.01</stddev>
+        </noise>
+      </camera>
+    </sensor>
+  </gazebo>
+
   <!-- Publishes every joint's actual simulated position to
        /world/<world>/model/aarukal_bot/joint_state (gz.msgs.Model), bridged
        to /joint_states in aarukal_gazebo/launch/spawn.launch.py. Ignored
