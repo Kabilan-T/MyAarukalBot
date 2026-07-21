@@ -1,15 +1,8 @@
 <?xml version="1.0" ?>
-<!-- Same base as aarukal_world.sdf (system plugins, light), plus static
-     test objects for sensor verification: something for the lidar/camera
-     to actually see. Not stage-5 terrain - these are placeholder shapes,
-     kept off the robot's forward path (all bearings > 20 degrees off the
-     +X axis) so nothing blocks it once locomotion exists.
-
-     Internal world name stays "aarukal_world" - aarukal_gazebo/launch/
-     spawn.launch.py's bridge topics are hardcoded to that name, not the
-     filename. -->
+<!-- Static test objects for the camera to see. Placeholder shapes, not stage-5 terrain.
+     World name stays "sim_world" - sim.launch.py's bridge topics are hardcoded to it. -->
 <sdf version="1.11">
-  <world name="aarukal_world">
+  <world name="sim_world">
     <physics name="1ms" type="ignored">
       <max_step_size>0.001</max_step_size>
       <real_time_factor>1.0</real_time_factor>
@@ -64,12 +57,9 @@
       </link>
     </model>
 
-    <!-- Test objects. Bearing measured from the robot's +X (forward) axis;
-         all placed left/right of dead-ahead, at a mix of near (~1.5-2m)
-         and farther (~3-3.7m) distances, within the lidar's +/-90 degree
-         forward arc. -->
+    <!-- Test objects, bearing measured from the robot's +X (forward) axis. -->
 
-    <model name="test_cube_teal">
+    <model name="cube_1">
       <!-- bearing +32 deg, 1.9m -->
       <static>true</static>
       <pose>1.6 1.0 0.15 0 0 0</pose>
@@ -87,10 +77,8 @@
       </link>
     </model>
 
-    <model name="test_cylinder_orange">
-      <!-- bearing 0 deg (dead ahead), 1.5m - temporary, for easy RViz
-           spotting while verifying the scan renders. Move back off-path
-           once confirmed. -->
+    <model name="cylinder_1">
+      <!-- bearing 0 deg, dead ahead, 1.5m -->
       <static>true</static>
       <pose>1.5 0 0.2 0 0 0</pose>
       <link name="link">
@@ -107,7 +95,7 @@
       </link>
     </model>
 
-    <model name="test_sphere_purple">
+    <model name="sphere">
       <!-- bearing +41 deg, 3.0m -->
       <static>true</static>
       <pose>2.3 2.0 0.2 0 0 0</pose>
@@ -125,7 +113,7 @@
       </link>
     </model>
 
-    <model name="test_cone_green">
+    <model name="cone">
       <!-- bearing -51 deg, 3.2m -->
       <static>true</static>
       <pose>2.0 -2.5 0.25 0 0 0</pose>
@@ -143,7 +131,7 @@
       </link>
     </model>
 
-    <model name="test_cube_gold">
+    <model name="cube_2">
       <!-- bearing -20 deg, 3.7m -->
       <static>true</static>
       <pose>3.5 -1.3 0.25 0 0 0</pose>
@@ -161,7 +149,7 @@
       </link>
     </model>
 
-    <model name="test_cylinder_magenta">
+    <model name="cylinder_2">
       <!-- bearing +58 deg, 1.9m -->
       <static>true</static>
       <pose>1.0 1.6 0.3 0 0 0</pose>

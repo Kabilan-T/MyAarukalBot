@@ -1,7 +1,6 @@
-"""Spawn aarukal_bot into Gazebo, base welded to the world - no controller
-exists yet to hold a pose otherwise. Stage-3 checkpoint before sensors.
+"""Spawn aarukal_bot into Gazebo and bridge its sensors/joints to ROS.
 
-    ros2 launch aarukal_gazebo spawn.launch.py
+    ros2 launch aarukal_gazebo sim.launch.py
 """
 import os
 
@@ -22,9 +21,7 @@ def generate_launch_description():
         Command(["xacro ", model, " fix_base:=true"]), value_type=str
     )
 
-    # aarukal_bot.urdf.xacro's mesh URIs (package://aarukal_description/meshes/...)
-    # become model://aarukal_description/... when converted to SDF for spawning.
-    # Gazebo only resolves that against GZ_SIM_RESOURCE_PATH, not the ROS package path.
+    # SDF mesh URIs resolve against GZ_SIM_RESOURCE_PATH, not the ROS package path.
     share_parent = os.path.dirname(get_package_share_directory("aarukal_description"))
     resource_path = SetEnvironmentVariable(
         "GZ_SIM_RESOURCE_PATH",
@@ -32,16 +29,15 @@ def generate_launch_description():
     )
 
     world = PathJoinSubstitution(
-        [FindPackageShare("aarukal_gazebo"), "worlds", "aarukal_world_objects.sdf"]
+        [FindPackageShare("aarukal_gazebo"), "worlds", "plane_with_objects.sdf"]
     )
 
-    # Contact sensors ignore any <topic> override and always publish on
-    # gz-sim's own auto-generated scoped name - confirmed empirically.
+    # Contact sensors ignore <topic>; always publish on gz-sim's auto-generated name.
     legs = ("rf", "rm", "rr", "lf", "lm", "lr")
 
     def gz_contact_topic(leg):
         return (
-            f"/world/aarukal_world/model/aarukal_bot/link/tibia_{leg}"
+            f"/world/sim_world/model/aarukal_bot/link/tibia_{leg}"
             f"/sensor/foot_contact_{leg}/contact"
         )
 
@@ -70,7 +66,7 @@ def generate_launch_description():
                 executable="parameter_bridge",
                 arguments=[
                     "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock",
-                    "/world/aarukal_world/model/aarukal_bot/joint_state"
+                    "/world/sim_world/model/aarukal_bot/joint_state"
                     "@sensor_msgs/msg/JointState[gz.msgs.Model",
                     "/imu@sensor_msgs/msg/Imu[gz.msgs.IMU",
                     "/camera/image@sensor_msgs/msg/Image[gz.msgs.Image",
@@ -80,7 +76,7 @@ def generate_launch_description():
                     *contact_bridge_args,
                 ],
                 remappings=[
-                    ("/world/aarukal_world/model/aarukal_bot/joint_state", "/joint_states"),
+                    ("/world/sim_world/model/aarukal_bot/joint_state", "/joint_states"),
                     ("/imu", "/imu/data"),
                     *contact_remappings,
                 ],

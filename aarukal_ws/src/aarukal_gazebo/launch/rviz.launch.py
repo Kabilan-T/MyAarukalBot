@@ -1,5 +1,5 @@
 """View live sensor data from a running simulation - depth point cloud in
-RViz, colour image in rqt_image_view. Run spawn.launch.py first, in
+RViz, colour image in rqt_image_view. Run sim.launch.py first, in
 another terminal; this only views, it doesn't spawn anything.
 
     ros2 launch aarukal_gazebo rviz.launch.py

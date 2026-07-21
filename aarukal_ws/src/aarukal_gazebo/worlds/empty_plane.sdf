@@ -4,7 +4,7 @@
      sensor is built, not front-loaded. Ground plane and light are
      placeholders - real terrain is stage 5's job, not this one. -->
 <sdf version="1.6">
-  <world name="aarukal_world">
+  <world name="sim_world">
     <physics name="1ms" type="ignored">
       <max_step_size>0.001</max_step_size>
       <real_time_factor>1.0</real_time_factor>

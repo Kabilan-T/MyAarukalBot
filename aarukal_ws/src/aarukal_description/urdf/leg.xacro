@@ -7,9 +7,7 @@
   <xacro:property name="femur_offset_y" value="-0.0645"/>
   <xacro:property name="femur_offset_z" value="-0.0145"/>
 
-  <!-- Tip of the tibia mesh, farthest vertex from the tibia joint origin.
-       Marks the actual foot contact point, which no joint in this chain
-       otherwise identifies. See aarukal_description/scripts/. -->
+  <!-- Tip of the tibia mesh; marks the foot contact point (see scripts/). -->
   <xacro:property name="tibia_tip_x" value="0.0015"/>
   <xacro:property name="tibia_tip_y" value="0.1604"/>
   <xacro:property name="tibia_tip_z" value="0.0302"/>
@@ -19,15 +17,11 @@
   <xacro:property name="joint_lower" value="-2.6179939"/>
   <xacro:property name="joint_upper" value="2.6179939"/>
 
-  <!-- Never specified before Gazebo needed it: real geared servos don't
-       spin freely, so leaving this at zero let joints swing unchecked
-       under gravity. Modest, not tuned to a real AX-12A datasheet. -->
+  <!-- Modest damping/friction so joints don't swing freely under gravity. Not datasheet-tuned. -->
   <xacro:property name="joint_damping" value="0.2"/>
   <xacro:property name="joint_friction" value="0.1"/>
 
-  <!-- Inertials computed from the meshes at uniform density, scaled to the
-       masses assigned in scripts/compute_link_inertia.py. Re-run that script
-       if the masses or meshes change. -->
+  <!-- Inertials from scripts/compute_link_inertia.py; re-run if masses/meshes change. -->
 
   <xacro:macro name="leg" params="suffix xyz rpy">
 
@@ -157,8 +151,7 @@
       <dynamics damping="${joint_damping}" friction="${joint_friction}"/>
     </joint>
 
-    <!-- Foot contact point. Fixed offset to the tip of the tibia mesh -
-         see tibia_tip_* above. Nothing upstream defines this otherwise. -->
+    <!-- Foot contact point, fixed offset to the tibia mesh tip (tibia_tip_* above). -->
     <link name="tip_${suffix}"/>
 
     <joint name="tip_joint_${suffix}" type="fixed">
@@ -167,17 +160,10 @@
       <origin xyz="${tibia_tip_x} ${tibia_tip_y} ${tibia_tip_z}" rpy="0 0 0"/>
     </joint>
 
-    <!-- Ground reaction force. tip_${suffix} has no collision geometry of
-         its own (it's a kinematic marker), so this attaches to the tibia's
-         actual collision mesh. The URDF->SDF conversion names a link's sole
-         <collision> element "<link_name>_collision" - verified with
-         `gz sdf -p`, not assumed.
-
-         No <topic> override here, unlike the IMU: contact sensors publish
-         only on gz-sim's own auto-generated scoped topic regardless of what
-         you set - confirmed empirically, the explicit topic just sits
-         unused. aarukal_gazebo/launch/spawn.launch.py bridges the long
-         auto-generated name directly. -->
+    <!-- Attaches to the tibia's collision mesh (named "<link>_collision" by
+         URDF->SDF conversion) since tip_${suffix} has no collision of its own.
+         No <topic> override: contact sensors ignore it and always publish on
+         gz-sim's auto-generated topic, bridged directly in sim.launch.py. -->
     <gazebo reference="tibia_${suffix}">
       <sensor name="foot_contact_${suffix}" type="contact">
         <update_rate>50</update_rate>
