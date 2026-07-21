@@ -1,12 +1,4 @@
-"""Closed-form forward/inverse kinematics for one leg (coxa -> femur -> tibia).
-
-Pure math, no ROS dependency. Positions are in the leg's own local frame
-(the coxa joint's zero-position frame), not body_link - see body_frame.py
-for that conversion.
-
-Constants below must match leg.xacro's joint origins; re-derive with
-scripts/derive_leg_kinematics.py rather than hand-editing them.
-"""
+"""Closed-form forward/inverse kinematics for one leg (coxa -> femur -> tibia)."""
 import math
 
 L1 = math.hypot(0.0645, 0.0145)
@@ -30,11 +22,8 @@ def forward_kinematics(coxa, femur, tibia):
 
 
 def inverse_kinematics(x, y, z):
-    """(x, y, z) target foot position -> (coxa, femur, tibia) angles,
-    or None if the target is outside the leg's reach or joint limits."""
-    # x and the y-z radius are coxa-invariant (y and z individually are not -
-    # they only equal gy/gz when coxa=0). Recover gy from the radius, then
-    # solve femur/tibia against (x, gy) as if coxa were zero.
+    """(x, y, z) target foot position -> (coxa, femur, tibia) angles, or None if unreachable."""
+    # Recover gy from the coxa-invariant y-z radius, then solve as if coxa were zero.
     r_target = math.hypot(y, z)
     if r_target < Z0:
         return None

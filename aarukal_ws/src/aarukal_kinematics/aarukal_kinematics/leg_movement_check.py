@@ -3,11 +3,21 @@ resulting joint_states live. No spinning needed - this node only publishes.
 
     ros2 run aarukal_kinematics leg_movement_check
 """
-import tkinter as tk
-from tkinter import ttk
+import sys
 
 import rclpy
+from PyQt5.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QDoubleSpinBox,
+    QFrame,
+    QGridLayout,
+    QLabel,
+    QPushButton,
+    QWidget,
+)
 from rclpy.node import Node
+from PyQt5.QtCore import QTimer
 from sensor_msgs.msg import JointState
 
 from aarukal_kinematics.body_frame import LEGS, body_to_leg_local, leg_local_to_body
@@ -29,8 +39,9 @@ REACHABLE_TEXT = ("reachable", "#1a7f1a")
 UNREACHABLE_TEXT = ("unreachable", "#b3261e")
 
 
-class LegMovementCheck:
+class LegMovementCheck(QWidget):
     def __init__(self, node):
+        super().__init__()
         self.node = node
         self.pub = node.create_publisher(JointState, "/joint_states", 10)
         self.joint_state = JointState()
@@ -40,61 +51,69 @@ class LegMovementCheck:
                 self.joint_state.name.append(f"{joint}_joint_{leg}")
             self.positions += [0.0, 0.0, 0.0]
 
-        self.root = tk.Tk()
-        self.root.title("Leg Movement Check")
+        self.setWindowTitle("Leg Movement Check")
         self.status_labels = {}
-        self.continuous_var = tk.BooleanVar(value=False)
+        self.spin_boxes = {}
         self._build_rows()
 
-        self.root.after(100, self._publish_loop)
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self._publish_loop)
+        self.timer.start(100)
 
     def _build_rows(self):
+        layout = QGridLayout(self)
         header = ("leg", "x", "y", "z", "status")
         for col, text in enumerate(header):
-            ttk.Label(self.root, text=text, font=("", 9, "bold")).grid(row=0, column=col, padx=4, pady=2)
+            label = QLabel(text)
+            label.setStyleSheet("font-weight: bold;")
+            layout.addWidget(label, 0, col)
 
         row = 1
         for i, leg in enumerate(DISPLAY_ORDER):
             if i > 0 and i % 2 == 0:
-                ttk.Separator(self.root, orient="horizontal").grid(
-                    row=row, column=0, columnspan=len(header), sticky="ew", pady=4
-                )
+                sep = QFrame()
+                sep.setFrameShape(QFrame.HLine)
+                sep.setFrameShadow(QFrame.Sunken)
+                layout.addWidget(sep, row, 0, 1, len(header))
                 row += 1
 
-            ttk.Label(self.root, text=leg).grid(row=row, column=0, padx=4)
-            vars3 = []
+            layout.addWidget(QLabel(leg), row, 0)
+            boxes = []
             for col, start_value in zip((1, 2, 3), REST_POSITION[leg]):
-                var = tk.DoubleVar(value=round(start_value, 3))
-                spin = tk.Spinbox(
-                    self.root, from_=SPIN_RANGE[0], to=SPIN_RANGE[1],
-                    increment=SPIN_STEP, textvariable=var, width=8,
-                    command=lambda leg=leg: self._maybe_update(leg),
-                )
-                spin.bind("<Return>", lambda _, leg=leg: self._maybe_update(leg))
-                spin.bind("<FocusOut>", lambda _, leg=leg: self._maybe_update(leg))
-                spin.grid(row=row, column=col, padx=2, pady=2)
-                vars3.append(var)
-            setattr(self, f"_vars_{leg}", vars3)
+                box = QDoubleSpinBox()
+                box.setRange(*SPIN_RANGE)
+                box.setSingleStep(SPIN_STEP)
+                box.setDecimals(3)
+                box.setValue(round(start_value, 3))
+                box.valueChanged.connect(lambda _, leg=leg: self._maybe_update(leg))
+                layout.addWidget(box, row, col)
+                boxes.append(box)
+            self.spin_boxes[leg] = boxes
 
-            status = ttk.Label(self.root, text="reachable (resting)", foreground=REACHABLE_TEXT[1])
-            status.grid(row=row, column=4, padx=4)
+            status = QLabel("reachable (resting)")
+            status.setStyleSheet(f"color: {REACHABLE_TEXT[1]};")
+            layout.addWidget(status, row, 4)
             self.status_labels[leg] = status
 
             row += 1
 
-        ttk.Separator(self.root, orient="horizontal").grid(
-            row=row, column=0, columnspan=len(header), sticky="ew", pady=4
-        )
+        sep = QFrame()
+        sep.setFrameShape(QFrame.HLine)
+        sep.setFrameShadow(QFrame.Sunken)
+        layout.addWidget(sep, row, 0, 1, len(header))
         row += 1
 
-        ttk.Checkbutton(
-            self.root, text="apply on change", variable=self.continuous_var
-        ).grid(row=row, column=0, columnspan=2, padx=4, sticky="w")
-        ttk.Button(self.root, text="Apply", command=self._apply_all).grid(row=row, column=2, padx=4)
-        ttk.Button(self.root, text="Reset", command=self._reset_all).grid(row=row, column=3, padx=4)
+        self.continuous_box = QCheckBox("apply on change")
+        layout.addWidget(self.continuous_box, row, 0, 1, 2)
+        apply_button = QPushButton("Apply")
+        apply_button.clicked.connect(self._apply_all)
+        layout.addWidget(apply_button, row, 2)
+        reset_button = QPushButton("Reset")
+        reset_button.clicked.connect(self._reset_all)
+        layout.addWidget(reset_button, row, 3)
 
     def _maybe_update(self, leg):
-        if self.continuous_var.get():
+        if self.continuous_box.isChecked():
             self._on_change(leg)
 
     def _apply_all(self):
@@ -103,15 +122,12 @@ class LegMovementCheck:
 
     def _reset_all(self):
         for leg in DISPLAY_ORDER:
-            for var, value in zip(getattr(self, f"_vars_{leg}"), REST_POSITION[leg]):
-                var.set(round(value, 3))
+            for box, value in zip(self.spin_boxes[leg], REST_POSITION[leg]):
+                box.setValue(round(value, 3))
             self._on_change(leg)
 
     def _on_change(self, leg):
-        try:
-            x, y, z = (v.get() for v in getattr(self, f"_vars_{leg}"))
-        except tk.TclError:
-            return  # mid-edit, not a valid float yet
+        x, y, z = (box.value() for box in self.spin_boxes[leg])
 
         local = body_to_leg_local(leg, x, y, z)
         solution = inverse_kinematics(*local)
@@ -119,11 +135,13 @@ class LegMovementCheck:
 
         if solution is None:
             text, color = UNREACHABLE_TEXT
-            label.configure(text=text, foreground=color)
+            label.setText(text)
+            label.setStyleSheet(f"color: {color};")
             return
 
         text, color = REACHABLE_TEXT
-        label.configure(text=text, foreground=color)
+        label.setText(text)
+        label.setStyleSheet(f"color: {color};")
         base = 3 * LEGS.index(leg)
         self.positions[base:base + 3] = list(solution)
 
@@ -131,17 +149,15 @@ class LegMovementCheck:
         self.joint_state.position = self.positions
         self.joint_state.header.stamp = self.node.get_clock().now().to_msg()
         self.pub.publish(self.joint_state)
-        self.root.after(100, self._publish_loop)
-
-    def run(self):
-        self.root.mainloop()
 
 
 def main():
     rclpy.init()
     node = Node("leg_movement_check")
+    app = QApplication(sys.argv)
     check = LegMovementCheck(node)
-    check.run()
+    check.show()
+    app.exec_()
     node.destroy_node()
     rclpy.shutdown()
 
