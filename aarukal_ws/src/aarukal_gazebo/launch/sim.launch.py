@@ -3,139 +3,169 @@
 
 '''Launch script to spawn aarukal_bot in Gazebo and bridge its sensors/joints to ROS.'''
 
+import math
 import os
+import subprocess
+import tempfile
 
+import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, SetEnvironmentVariable
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction, SetEnvironmentVariable
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import (
-    Command,
-    EnvironmentVariable,
-    LaunchConfiguration,
-    PathJoinSubstitution,
-)
+from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
-from launch_ros.parameter_descriptions import ParameterValue
-from launch_ros.substitutions import FindPackageShare
+
+
+def _resolve_scene_path(value):
+    if os.path.isabs(value):
+        return value
+    return os.path.join(get_package_share_directory("aarukal_gazebo"), "config", "scenes", value)
+
+
+def _write_gui_config(camera):
+    """Optional camera: {position, orientation} -> a --gui-config file with that starting view.
+
+    Keeps the world SDF untouched - gz-sim loads GUI layout from this file
+    instead, same panels as its own default, just a different camera_pose.
+    """
+    p, o = camera["position"], camera["orientation"]
+    camera_pose = (
+        f"{p['x']} {p['y']} {p['z']} "
+        f"{math.radians(o['roll'])} {math.radians(o['pitch'])} {math.radians(o['yaw'])}"
+    )
+    template_path = os.path.join(
+        get_package_share_directory("aarukal_gazebo"), "config", "gui_template.config"
+    )
+    with open(template_path) as f:
+        template = f.read()
+    fd, path = tempfile.mkstemp(suffix=".config", prefix="aarukal_gui_")
+    with os.fdopen(fd, "w") as f:
+        f.write(template.format(camera_pose=camera_pose))
+    return path
+
+
+def _needs_sensor_plugins(world_path):
+    """True if the world file never loads gz-sim-sensors-system itself.
+
+    Worlds we authored (empty_plane, plane_with_random_objects) declare their
+    own system plugins inline. Sourced worlds (e.g. the Fuel warehouse) often
+    don't, since the default server config only loads Physics/UserCommands/
+    SceneBroadcaster - camera/IMU/contact stay silent without this.
+    """
+    with open(world_path) as f:
+        return "gz-sim-sensors-system" not in f.read()
+
+
+def _launch_setup(context, *args, **kwargs):
+    scene_path = _resolve_scene_path(LaunchConfiguration("scene").perform(context))
+    with open(scene_path) as f:
+        config = yaml.safe_load(f)
+
+    robot = config["robot"]
+    world_pkg, world_path = config["world"]["package"], config["world"]["path"]
+    robot_pkg_share = get_package_share_directory(robot["package"])
+    world = os.path.join(get_package_share_directory(world_pkg), world_path)
+
+    model = os.path.join(robot_pkg_share, robot["path"])
+    controllers_config = os.path.join(
+        get_package_share_directory("aarukal_gazebo"), "config", "controllers.yaml"
+    )
+    robot_description = subprocess.run(
+        ["xacro", model, f"controllers_config:={controllers_config}"],
+        capture_output=True, text=True, check=True,
+    ).stdout
+
+    # SDF mesh URIs resolve against GZ_SIM_RESOURCE_PATH, not the ROS package path.
+    resource_path = SetEnvironmentVariable(
+        "GZ_SIM_RESOURCE_PATH",
+        os.path.dirname(robot_pkg_share) + os.pathsep
+        + os.environ.get("GZ_SIM_RESOURCE_PATH", ""),
+    )
+
+    env_actions = [resource_path]
+    if _needs_sensor_plugins(world):
+        env_actions.append(SetEnvironmentVariable(
+            "GZ_SIM_SERVER_CONFIG_PATH",
+            os.path.join(get_package_share_directory("aarukal_gazebo"), "config", "server_config.xml"),
+        ))
+
+    gz_args = f"{world} -r"
+    if "camera" in config:
+        gz_args += f" --gui-config {_write_gui_config(config['camera'])}"
+
+    gz_sim = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(get_package_share_directory("ros_gz_sim"), "launch", "gz_sim.launch.py")
+        ),
+        launch_arguments={"gz_args": gz_args}.items(),
+    )
+
+    position = robot["spawn"]["position"]
+    orientation = robot["spawn"]["orientation"]
+
+    return [
+        *env_actions,
+        gz_sim,
+        Node(
+            package="robot_state_publisher",
+            executable="robot_state_publisher",
+            parameters=[{"robot_description": robot_description}],
+        ),
+        Node(
+            package="ros_gz_bridge",
+            executable="parameter_bridge",
+            arguments=[
+                "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock",
+                "/imu@sensor_msgs/msg/Imu[gz.msgs.IMU",
+                "/camera/image@sensor_msgs/msg/Image[gz.msgs.Image",
+                "/camera/depth_image@sensor_msgs/msg/Image[gz.msgs.Image",
+                "/camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo",
+                "/camera/points@sensor_msgs/msg/PointCloud2[gz.msgs.PointCloudPacked",
+            ],
+            remappings=[("/imu", "/imu/data")],
+        ),
+        Node(
+            package="ros_gz_sim",
+            executable="create",
+            arguments=[
+                "-topic", "robot_description",
+                "-name", "aarukal_bot",
+                "-x", str(position["x"]), "-y", str(position["y"]), "-z", str(position["z"]),
+                "-R", str(math.radians(orientation["roll"])),
+                "-P", str(math.radians(orientation["pitch"])),
+                "-Y", str(math.radians(orientation["yaw"])),
+            ],
+        ),
+        # Gazebo merges the fixed-joint chain into one link, so the
+        # camera's frame_id isn't camera_link. Bridge the two names.
+        Node(
+            package="tf2_ros",
+            executable="static_transform_publisher",
+            arguments=[
+                "--frame-id", "camera_link",
+                "--child-frame-id", "aarukal_bot/base_link/camera",
+            ],
+        ),
+        # controller_manager lives inside Gazebo's process (loaded by the
+        # gz_ros2_control plugin); spawner just waits for its services.
+        Node(
+            package="controller_manager",
+            executable="spawner",
+            arguments=["joint_state_broadcaster"],
+        ),
+        Node(
+            package="controller_manager",
+            executable="spawner",
+            arguments=["leg_controller"],
+        ),
+    ]
 
 
 def generate_launch_description():
-    fix_base = DeclareLaunchArgument(
-        "fix_base",
-        default_value="true",
-        description="Weld base_link to the world. False lets the robot stand/fall under gravity.",
+    scene = DeclareLaunchArgument(
+        "scene",
+        default_value="scene_with_empty_plane.yaml",
+        description="Filename under aarukal_gazebo/config/scenes, or an absolute path.",
     )
-    # Only fix_base:=true has its own height offset; set this explicitly otherwise.
-    spawn_z = DeclareLaunchArgument(
-        "spawn_z",
-        default_value="0.0",
-        description="Spawn height (m). Only needed with fix_base:=false.",
-    )
-
-    description_pkg = FindPackageShare("aarukal_description")
-    model = PathJoinSubstitution([description_pkg, "urdf", "aarukal_bot.urdf.xacro"])
-    controllers_config = PathJoinSubstitution(
-        [FindPackageShare("aarukal_gazebo"), "config", "controllers.yaml"]
-    )
-    robot_description = ParameterValue(
-        Command([
-            "xacro ", model,
-            " fix_base:=", LaunchConfiguration("fix_base"),
-            " controllers_config:=", controllers_config,
-        ]),
-        value_type=str,
-    )
-
-    # SDF mesh URIs resolve against GZ_SIM_RESOURCE_PATH, not the ROS package path.
-    share_parent = os.path.dirname(get_package_share_directory("aarukal_description"))
-    resource_path = SetEnvironmentVariable(
-        "GZ_SIM_RESOURCE_PATH",
-        [share_parent, os.pathsep, EnvironmentVariable("GZ_SIM_RESOURCE_PATH", default_value="")],
-    )
-
-    world = PathJoinSubstitution(
-        [FindPackageShare("aarukal_gazebo"), "worlds", "plane_with_objects.sdf"]
-    )
-
-    # Contact sensors ignore <topic>; always publish on gz-sim's auto-generated name.
-    legs = ("rf", "rm", "rr", "lf", "lm", "lr")
-
-    def gz_contact_topic(leg):
-        return (
-            f"/world/sim_world/model/aarukal_bot/link/tibia_{leg}"
-            f"/sensor/foot_contact_{leg}/contact"
-        )
-
-    contact_bridge_args = [
-        f"{gz_contact_topic(leg)}@ros_gz_interfaces/msg/Contacts[gz.msgs.Contacts" for leg in legs
-    ]
-    contact_remappings = [(gz_contact_topic(leg), f"/foot_force/{leg}") for leg in legs]
-    gz_sim = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            PathJoinSubstitution([FindPackageShare("ros_gz_sim"), "launch", "gz_sim.launch.py"])
-        ),
-        launch_arguments={"gz_args": [world, " -r"]}.items(),
-    )
-
-    return LaunchDescription(
-        [
-            fix_base,
-            spawn_z,
-            resource_path,
-            gz_sim,
-            Node(
-                package="robot_state_publisher",
-                executable="robot_state_publisher",
-                parameters=[{"robot_description": robot_description}],
-            ),
-            Node(
-                package="ros_gz_bridge",
-                executable="parameter_bridge",
-                arguments=[
-                    "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock",
-                    "/imu@sensor_msgs/msg/Imu[gz.msgs.IMU",
-                    "/camera/image@sensor_msgs/msg/Image[gz.msgs.Image",
-                    "/camera/depth_image@sensor_msgs/msg/Image[gz.msgs.Image",
-                    "/camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo",
-                    "/camera/points@sensor_msgs/msg/PointCloud2[gz.msgs.PointCloudPacked",
-                    *contact_bridge_args,
-                ],
-                remappings=[
-                    ("/imu", "/imu/data"),
-                    *contact_remappings,
-                ],
-            ),
-            Node(
-                package="ros_gz_sim",
-                executable="create",
-                arguments=[
-                    "-topic", "robot_description",
-                    "-name", "aarukal_bot",
-                    "-z", LaunchConfiguration("spawn_z"),
-                ],
-            ),
-            # Gazebo merges the fixed-joint chain into one link, so the
-            # camera's frame_id isn't camera_link. Bridge the two names.
-            Node(
-                package="tf2_ros",
-                executable="static_transform_publisher",
-                arguments=[
-                    "--frame-id", "camera_link",
-                    "--child-frame-id", "aarukal_bot/base_link/camera",
-                ],
-            ),
-            # controller_manager lives inside Gazebo's process (loaded by the
-            # gz_ros2_control plugin); spawner just waits for its services.
-            Node(
-                package="controller_manager",
-                executable="spawner",
-                arguments=["joint_state_broadcaster"],
-            ),
-            Node(
-                package="controller_manager",
-                executable="spawner",
-                arguments=["leg_controller"],
-            ),
-        ]
-    )
+    return LaunchDescription([scene, OpaqueFunction(function=_launch_setup)])

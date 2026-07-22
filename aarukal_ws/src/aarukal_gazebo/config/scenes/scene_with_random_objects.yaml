@@ -1,0 +1,16 @@
+robot:
+  package: aarukal_description
+  path: urdf/aarukal_bot.urdf.xacro
+  spawn:
+    position:
+      x: 0.0
+      y: 0.0
+      z: 0.25
+    orientation:
+      roll: 0
+      pitch: 0
+      yaw: 0
+
+world:
+  package: aarukal_gazebo
+  path: worlds/plane_with_random_objects.sdf

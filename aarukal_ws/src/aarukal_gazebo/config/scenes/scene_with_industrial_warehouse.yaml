@@ -1,0 +1,26 @@
+robot:
+  package: aarukal_description
+  path: urdf/aarukal_bot.urdf.xacro
+  spawn:
+    position:
+      x: 1.25
+      y: -8.0
+      z: 0.25
+    orientation:
+      roll: 0
+      pitch: 0
+      yaw: 90
+
+world:
+  package: aarukal_gazebo
+  path: worlds/industrial_warehouse.sdf
+
+camera:
+  position:
+    x: 1.25
+    y: -10.0
+    z: 2.0
+  orientation:
+    roll: 0
+    pitch: 30
+    yaw: 90
