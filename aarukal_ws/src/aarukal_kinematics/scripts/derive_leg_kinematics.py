@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Re-derives leg_kinematics.py's constants from leg.xacro's joint origins.
-Only needed if that geometry changes.
+# -*- coding: utf-8 -*-
 
-    python3 aarukal_ws/src/aarukal_kinematics/scripts/derive_leg_kinematics.py
-"""
+'''Re-derives leg_kinematics.py's constants from leg.xacro's joint origins.'''
+
 import math
 
 import sympy as sp

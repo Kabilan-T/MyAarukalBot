@@ -1,7 +1,8 @@
-"""Type a body-frame target per leg; watch it in RViz.
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 
-    ros2 launch aarukal_kinematics leg_movement_check.launch.py
-"""
+'''Launch script to check leg kinematics interactively in RViz.'''
+
 from launch import LaunchDescription
 from launch.substitutions import Command, PathJoinSubstitution
 from launch_ros.actions import Node

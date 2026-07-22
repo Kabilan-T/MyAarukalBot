@@ -1,18 +1,7 @@
 #!/usr/bin/env python3
-"""Compute link inertial properties from the description meshes.
+# -*- coding: utf-8 -*-
 
-Each mesh is treated as a closed surface enclosing a solid of uniform density.
-Volume, centre of mass and the inertia tensor are obtained exactly for that
-polyhedron by summing signed tetrahedra formed by each triangle and the origin,
-then scaling the density so the link reaches its assigned mass.
-
-Masses are assigned, not derived: the geometry cannot know that a bracket has a
-54.6 g servo bolted inside it. See the table below for where they come from.
-
-Prints xacro-ready <inertial> blocks. Run from anywhere:
-
-    python3 aarukal_ws/src/aarukal_description/scripts/compute_link_inertia.py
-"""
+'''Compute link inertial properties from the description meshes.'''
 
 from __future__ import annotations
 
@@ -25,10 +14,12 @@ MESH_DIR = Path(__file__).resolve().parent.parent / "meshes"
 
 # link -> (mesh, mass [kg], visual origin offset in the link frame)
 #
-# Masses follow the real PhantomX AX Metal Hexapod: 18 x AX-12A at 54.6 g each
-# (983 g), an 11.1 V 4500 mAh LiPo (~330 g), the ArbotiX controller (~40 g) and
-# aluminium brackets, giving roughly 2.2 kg total. A joint's servo is counted
-# against the parent link that carries it, so the tibia has none.
+# Masses are assigned, not derived - the geometry alone can't know a bracket
+# has a 54.6 g servo bolted inside it. Values follow the real PhantomX AX
+# Metal Hexapod: 18 x AX-12A at 54.6 g each (983 g), an 11.1 V 4500 mAh LiPo
+# (~330 g), the ArbotiX controller (~40 g) and aluminium brackets, giving
+# roughly 2.2 kg total. A joint's servo is counted against the parent link
+# that carries it, so the tibia has none.
 LINKS = {
     "body_link":    ("body.STL",    0.850, np.array([0.0,  0.0,    0.0])),
     "coxa":         ("connect.STL", 0.070, np.array([0.0, -0.0252, 0.0])),

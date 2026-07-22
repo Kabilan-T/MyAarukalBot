@@ -1,8 +1,9 @@
-"""Type or spin a body-frame (x, y, z) target for each leg; publishes the
-resulting joint_states live. No spinning needed - this node only publishes.
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 
-    ros2 run aarukal_kinematics leg_movement_check
-"""
+'''Publishes a manually-set target for each leg, to check leg kinematics.'''
+
+import signal
 import sys
 
 import rclpy
@@ -123,7 +124,9 @@ class LegMovementCheck(QWidget):
     def _reset_all(self):
         for leg in DISPLAY_ORDER:
             for box, value in zip(self.spin_boxes[leg], REST_POSITION[leg]):
+                box.blockSignals(True)
                 box.setValue(round(value, 3))
+                box.blockSignals(False)
             self._on_change(leg)
 
     def _on_change(self, leg):
@@ -157,6 +160,7 @@ def main():
     app = QApplication(sys.argv)
     check = LegMovementCheck(node)
     check.show()
+    signal.signal(signal.SIGINT, lambda *args: app.quit())
     app.exec_()
     node.destroy_node()
     rclpy.shutdown()

@@ -1,16 +1,20 @@
-"""Button panel: each press increments/decrements one persistent velocity value.
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 
-    ros2 run aarukal_locomotion locomotion_panel
-"""
+'''Control panel for sending manual velocity commands to the robot.'''
+
 import math
+import signal
 import sys
 
 import rclpy
 from geometry_msgs.msg import Twist
+from std_msgs.msg import String
 from PyQt5.QtCore import QSize, QTimer
 from PyQt5.QtGui import QIcon
 from PyQt5.QtWidgets import (
     QApplication,
+    QComboBox,
     QDoubleSpinBox,
     QGridLayout,
     QGroupBox,
@@ -32,6 +36,7 @@ VALUE_BOX_STYLE = (
     " border-radius: 4px; padding: 6px 12px;"
 )
 
+GAIT_NAMES = ("idle_standing", "tripod", "wave", "ripple")
 DISPLAY_NAMES = {"vx": "Forward", "vy": "Lateral", "wz": "Turn"}
 STEP_DEFAULTS = {"vx": 0.01, "vy": 0.01, "wz": 0.05}
 STEP_LABELS = {
@@ -46,6 +51,7 @@ class LocomotionPanel(QWidget):
         super().__init__()
         self.node = node
         self.cmd_pub = node.create_publisher(Twist, "/cmd_vel", 10)
+        self.gait_pub = node.create_publisher(String, "/gait_engine/gait", 10)
 
         self.vx = 0.0  # m/s, +forward
         self.vy = 0.0  # m/s, +left
@@ -65,28 +71,45 @@ class LocomotionPanel(QWidget):
             value_row.addWidget(label)
         layout.addLayout(value_row, 0, 0, 1, 5)
 
-        layout.addWidget(
+        gait_row = QHBoxLayout()
+        gait_row.addWidget(QLabel("Gait:"))
+        self.gait_combo = QComboBox()
+        self.gait_combo.addItems(GAIT_NAMES)
+        self.gait_combo.currentTextChanged.connect(self._on_gait_selected)
+        gait_row.addWidget(self.gait_combo)
+        layout.addLayout(gait_row, 1, 0, 1, 5)
+
+        idle_button = QPushButton("Return to Idle Standing")
+        idle_button.setIcon(QIcon.fromTheme("go-home"))
+        idle_button.clicked.connect(self._go_idle_standing)
+        layout.addWidget(idle_button, 2, 0, 1, 5)
+
+        self.motion_buttons = [
             self._button("object-rotate-left", lambda: self._adjust("wz", +1),
                           size=TURN_BUTTON_SIZE, icon_size=TURN_ICON_SIZE),
-            1, 0,
-        )
-        layout.addWidget(self._button("go-up", lambda: self._adjust("vx", +1)), 1, 2)
-        layout.addWidget(
+            self._button("go-up", lambda: self._adjust("vx", +1)),
             self._button("object-rotate-right", lambda: self._adjust("wz", -1),
                           size=TURN_BUTTON_SIZE, icon_size=TURN_ICON_SIZE),
-            1, 4,
-        )
-        layout.addWidget(self._button("go-previous", lambda: self._adjust("vy", +1)), 2, 1)
-        layout.addWidget(self._button("media-playback-stop", self._stop), 2, 2)
-        layout.addWidget(self._button("go-next", lambda: self._adjust("vy", -1)), 2, 3)
-        layout.addWidget(self._button("go-down", lambda: self._adjust("vx", -1)), 3, 2)
+            self._button("go-previous", lambda: self._adjust("vy", +1)),
+            self._button("media-playback-stop", self._stop),
+            self._button("go-next", lambda: self._adjust("vy", -1)),
+            self._button("go-down", lambda: self._adjust("vx", -1)),
+        ]
+        layout.addWidget(self.motion_buttons[0], 3, 0)
+        layout.addWidget(self.motion_buttons[1], 3, 2)
+        layout.addWidget(self.motion_buttons[2], 3, 4)
+        layout.addWidget(self.motion_buttons[3], 4, 1)
+        layout.addWidget(self.motion_buttons[4], 4, 2)
+        layout.addWidget(self.motion_buttons[5], 4, 3)
+        layout.addWidget(self.motion_buttons[6], 5, 2)
 
         bottom_row = QHBoxLayout()
         bottom_row.addWidget(self._computed_box())
         bottom_row.addWidget(self._step_box())
-        layout.addLayout(bottom_row, 4, 0, 1, 5)
+        layout.addLayout(bottom_row, 6, 0, 1, 5)
 
         self._refresh()
+        self._on_gait_selected(self.gait_combo.currentText())
         self.timer = QTimer(self)
         self.timer.timeout.connect(self._tick)
         self.timer.start(int(1000 / PUBLISH_HZ))
@@ -145,6 +168,15 @@ class LocomotionPanel(QWidget):
         self.vx = self.vy = self.wz = 0.0
         self._refresh()
 
+    def _go_idle_standing(self):
+        self._stop()
+        self.gait_combo.setCurrentText("idle_standing")
+
+    def _on_gait_selected(self, name):
+        self.gait_pub.publish(String(data=name))
+        for button in self.motion_buttons:
+            button.setEnabled(name != "idle_standing")
+
     def _tick(self):
         dt = 1.0 / PUBLISH_HZ
         self.orientation = math.atan2(
@@ -166,6 +198,7 @@ def main():
     app = QApplication(sys.argv)
     panel = LocomotionPanel(node)
     panel.show()
+    signal.signal(signal.SIGINT, lambda *args: app.quit())
     app.exec_()
     node.destroy_node()
     rclpy.shutdown()

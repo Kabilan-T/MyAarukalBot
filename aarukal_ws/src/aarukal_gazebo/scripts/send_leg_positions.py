@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Standing pose with one joint sine-waving - a manual ros2_control test.
+# -*- coding: utf-8 -*-
 
-    python3 aarukal_ws/src/aarukal_gazebo/scripts/send_leg_positions.py
-"""
+'''Manual test script for sending joint position commands directly to ros2_control.'''
+
 import math
 import time
 

@@ -1,7 +1,7 @@
-"""Show aarukal_bot in RViz with sliders for every joint.
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 
-    ros2 launch aarukal_description display.launch.py
-"""
+'''Launch script to display aarukal_bot in RViz.'''
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument

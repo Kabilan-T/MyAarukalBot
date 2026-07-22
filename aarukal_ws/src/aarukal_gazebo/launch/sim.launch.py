@@ -1,7 +1,8 @@
-"""Spawn aarukal_bot into Gazebo and bridge its sensors/joints to ROS.
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 
-    ros2 launch aarukal_gazebo sim.launch.py
-"""
+'''Launch script to spawn aarukal_bot in Gazebo and bridge its sensors/joints to ROS.'''
+
 import os
 
 from ament_index_python.packages import get_package_share_directory

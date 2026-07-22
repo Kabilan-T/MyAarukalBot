@@ -1,4 +1,8 @@
-"""Converts between body_link-relative positions and each leg's own local frame."""
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+'''Converts between body_link-relative positions and each leg's own local frame.'''
+
 import math
 
 _MOUNT_X = 0.1248

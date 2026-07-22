@@ -1,4 +1,8 @@
-"""Closed-form forward/inverse kinematics for one leg (coxa -> femur -> tibia)."""
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+'''Closed-form forward/inverse kinematics for one leg (coxa -> femur -> tibia).'''
+
 import math
 
 L1 = math.hypot(0.0645, 0.0145)

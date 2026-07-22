@@ -1,7 +1,8 @@
-"""Brings up simulation, gait engine and control panel - one command for everything.
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 
-    ros2 launch aarukal_locomotion walk.launch.py
-"""
+'''Launch script to bring up simulation, gait engine and control panel.'''
+
 from launch import LaunchDescription
 from launch.actions import IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
