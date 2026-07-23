@@ -11,7 +11,14 @@ import tempfile
 import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction, SetEnvironmentVariable
+from launch.actions import (
+    DeclareLaunchArgument,
+    IncludeLaunchDescription,
+    OpaqueFunction,
+    RegisterEventHandler,
+    SetEnvironmentVariable,
+)
+from launch.event_handlers import OnShutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -55,6 +62,21 @@ def _needs_sensor_plugins(world_path):
     """
     with open(world_path) as f:
         return "gz-sim-sensors-system" not in f.read()
+
+
+def _force_cleanup(world):
+    """gz sim runs behind a shell -> ruby -> C++ binary chain that then forks
+    its own server/gui subprocesses - a few layers deeper than launch's own
+    process-group shutdown reliably reaches, especially if it's still busy
+    when asked to stop. This is a guaranteed last step run on any shutdown
+    (Ctrl+C included) that reaps whatever's left of *this* launch's own gz
+    sim tree, scoped by the world path so a second, unrelated gz sim run
+    elsewhere isn't touched.
+    """
+    def _on_shutdown(event, context):
+        for pattern in (world, "gz sim server", "gz sim gui"):
+            subprocess.run(["pkill", "-9", "-f", pattern], check=False)
+    return _on_shutdown
 
 
 def _launch_setup(context, *args, **kwargs):
@@ -110,6 +132,7 @@ def _launch_setup(context, *args, **kwargs):
     return [
         *env_actions,
         gz_sim,
+        RegisterEventHandler(OnShutdown(on_shutdown=_force_cleanup(world))),
         Node(
             package="robot_state_publisher",
             executable="robot_state_publisher",
