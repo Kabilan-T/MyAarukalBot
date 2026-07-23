@@ -166,17 +166,18 @@
       <origin xyz="${tibia_tip_x} ${tibia_tip_y} ${tibia_tip_z}" rpy="0 0 0"/>
     </joint>
 
-    <!-- Attaches to the tibia's collision mesh (named "<link>_collision" by
-         URDF->SDF conversion) since tip_${suffix} has no collision of its own.
-         No <topic> override: contact sensors ignore it and always publish on
-         gz-sim's auto-generated topic, bridged directly in sim.launch.py. -->
-    <gazebo reference="tibia_${suffix}">
-      <sensor name="foot_contact_${suffix}" type="contact">
+    <!-- Ankle joint force/torque: reflects ground reaction force while the
+         foot is planted (tibia mass is tiny), near-zero in swing.
+         provide_feedback is required or the sensor silently reads zero. -->
+    <gazebo reference="tibia_joint_${suffix}">
+      <sensor name="foot_force_${suffix}" type="force_torque">
+        <always_on>true</always_on>
         <update_rate>50</update_rate>
-        <contact>
-          <collision>tibia_${suffix}_collision</collision>
-        </contact>
+        <topic>foot_force_${suffix}</topic>
       </sensor>
+      <physics>
+        <provide_feedback>true</provide_feedback>
+      </physics>
     </gazebo>
 
   </xacro:macro>

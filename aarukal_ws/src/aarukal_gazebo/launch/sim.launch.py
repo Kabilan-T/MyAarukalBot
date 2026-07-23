@@ -90,8 +90,11 @@ def _launch_setup(context, *args, **kwargs):
             os.path.join(get_package_share_directory("aarukal_gazebo"), "config", "server_config.xml"),
         ))
 
+    headless = LaunchConfiguration("headless").perform(context) == "true"
     gz_args = f"{world} -r"
-    if "camera" in config:
+    if headless:
+        gz_args += " -s"
+    elif "camera" in config:
         gz_args += f" --gui-config {_write_gui_config(config['camera'])}"
 
     gz_sim = IncludeLaunchDescription(
@@ -122,6 +125,13 @@ def _launch_setup(context, *args, **kwargs):
                 "/camera/depth_image@sensor_msgs/msg/Image[gz.msgs.Image",
                 "/camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo",
                 "/camera/points@sensor_msgs/msg/PointCloud2[gz.msgs.PointCloudPacked",
+                "/foot_force_rf@geometry_msgs/msg/WrenchStamped[gz.msgs.Wrench",
+                "/foot_force_rm@geometry_msgs/msg/WrenchStamped[gz.msgs.Wrench",
+                "/foot_force_rr@geometry_msgs/msg/WrenchStamped[gz.msgs.Wrench",
+                "/foot_force_lf@geometry_msgs/msg/WrenchStamped[gz.msgs.Wrench",
+                "/foot_force_lm@geometry_msgs/msg/WrenchStamped[gz.msgs.Wrench",
+                "/foot_force_lr@geometry_msgs/msg/WrenchStamped[gz.msgs.Wrench",
+                "/ground_truth/odom@nav_msgs/msg/Odometry[gz.msgs.Odometry",
             ],
             remappings=[("/imu", "/imu/data")],
         ),
@@ -147,6 +157,19 @@ def _launch_setup(context, *args, **kwargs):
                 "--child-frame-id", "aarukal_bot/base_link/camera",
             ],
         ),
+        # REP-103 (x-forward, z-up) -> optical (z-forward, x-right, y-down).
+        # The depth/points data is already published in optical convention
+        # relative to this same physical pose (see optical_frame_id in the
+        # xacro); this just gives consumers the correct frame to look up.
+        Node(
+            package="tf2_ros",
+            executable="static_transform_publisher",
+            arguments=[
+                "--roll", str(-math.pi / 2), "--yaw", str(-math.pi / 2),
+                "--frame-id", "aarukal_bot/base_link/camera",
+                "--child-frame-id", "aarukal_bot/base_link/camera_optical",
+            ],
+        ),
         # controller_manager lives inside Gazebo's process (loaded by the
         # gz_ros2_control plugin); spawner just waits for its services.
         Node(
@@ -168,4 +191,11 @@ def generate_launch_description():
         default_value="scene_with_empty_plane.yaml",
         description="Filename under aarukal_gazebo/config/scenes, or an absolute path.",
     )
-    return LaunchDescription([scene, OpaqueFunction(function=_launch_setup)])
+    headless = DeclareLaunchArgument(
+        "headless",
+        default_value="false",
+        description="Server only, no GUI client - for scripted/unattended runs where "
+                     "nothing is watching the window (also sidesteps the GUI process "
+                     "sometimes not exiting cleanly on shutdown).",
+    )
+    return LaunchDescription([scene, headless, OpaqueFunction(function=_launch_setup)])

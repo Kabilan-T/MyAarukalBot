@@ -151,6 +151,13 @@
       <update_rate>30</update_rate>
       <topic>camera</topic>
       <camera>
+        <!-- camera_link is x-forward/z-up like the rest of the robot; the
+             depth/points data itself is optical-convention (z-forward, y-down)
+             regardless. Without this, consumers that assume the frame_id
+             matches the data's own convention - rgbd_odometry included -
+             misread which axis is actually forward. See sim.launch.py for
+             the static transform this frame name depends on. -->
+        <optical_frame_id>aarukal_bot/base_link/camera_optical</optical_frame_id>
         <horizontal_fov>1.518</horizontal_fov>
         <image>
           <width>1280</width>
@@ -195,6 +202,18 @@
   <gazebo>
     <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
       <parameters>$(arg controllers_config)</parameters>
+    </plugin>
+  </gazebo>
+
+  <!-- Ground-truth pose/twist, straight from the physics engine - for
+       validating odometry against, not for the robot to consume itself. -->
+  <gazebo>
+    <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+      <odom_frame>ground_truth</odom_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+      <dimensions>3</dimensions>
+      <odom_topic>ground_truth/odom</odom_topic>
+      <odom_publish_frequency>50</odom_publish_frequency>
     </plugin>
   </gazebo>
 
