@@ -40,6 +40,7 @@ def generate_launch_description():
         Node(
             package="aarukal_odometry",
             executable="lite_ekf_node",
+            parameters=[{"use_sim_time": True}],
             condition=IfCondition(LaunchConfiguration("run_ekf")),
         ),
     ])

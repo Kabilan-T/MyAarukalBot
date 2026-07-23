@@ -16,6 +16,7 @@ unset VIRTUAL_ENV PYTHONPATH PYTHONHOME
 source /opt/ros/jazzy/setup.bash
 
 WS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export AARUKAL_WS="$WS_DIR"
 if [ -f "$WS_DIR/install/setup.bash" ]; then
     source "$WS_DIR/install/setup.bash"
 else
