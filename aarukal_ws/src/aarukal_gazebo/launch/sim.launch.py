@@ -180,10 +180,7 @@ def _launch_setup(context, *args, **kwargs):
                 "--child-frame-id", "aarukal_bot/base_link/camera",
             ],
         ),
-        # REP-103 (x-forward, z-up) -> optical (z-forward, x-right, y-down).
-        # The depth/points data is already published in optical convention
-        # relative to this same physical pose (see optical_frame_id in the
-        # xacro); this just gives consumers the correct frame to look up.
+        # REP-103 (x-forward, z-up) -> optical (z-forward, x-right, y-down); correct for the image topics, not for /camera/points (see align_camera_point_cloud.py).
         Node(
             package="tf2_ros",
             executable="static_transform_publisher",
@@ -193,6 +190,8 @@ def _launch_setup(context, *args, **kwargs):
                 "--child-frame-id", "aarukal_bot/base_link/camera_optical",
             ],
         ),
+        # Republishes /camera/points as /camera/point_cloud/aligned, relabeled to the camera_link frame.
+        Node(package="aarukal_gazebo", executable="align_camera_point_cloud"),
         # controller_manager lives inside Gazebo's process (loaded by the
         # gz_ros2_control plugin); spawner just waits for its services.
         Node(

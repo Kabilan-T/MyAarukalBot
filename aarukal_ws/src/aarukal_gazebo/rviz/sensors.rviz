@@ -22,7 +22,7 @@ Visualization Manager:
       Name: PointCloud2
       Enabled: true
       Topic:
-        Value: /camera/points
+        Value: /camera/point_cloud/aligned
         Depth: 5
         Durability Policy: Volatile
         Reliability Policy: Best Effort
