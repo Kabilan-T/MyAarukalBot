@@ -142,7 +142,8 @@
   <joint name="camera_joint" type="fixed">
     <parent link="body_link"/>
     <child link="camera_link"/>
-    <origin xyz="0.10 0 0.04" rpy="0 0 0"/>
+    <!-- Raised 3.5cm and tilted 15deg down to shrink the near-ground blind zone -->
+    <origin xyz="0.15 0 0.075" rpy="0 0.2618 0"/>
   </joint>
 
   <!-- Matches the real D435i: one rgbd_camera sensor, not separate camera+lidar. FOV/range from its datasheet. -->
