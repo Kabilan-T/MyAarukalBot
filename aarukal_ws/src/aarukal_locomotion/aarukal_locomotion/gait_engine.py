@@ -43,6 +43,11 @@ class GaitEngine(Node):
         self.vx = msg.linear.x
         self.vy = msg.linear.y
         self.wz = msg.angular.z
+        # idle_standing ignores vx/vy/wz, so auto-switch to tripod once something's commanded (e.g. no panel).
+        if self.gait is GAITS["idle_standing"] and (
+            math.hypot(self.vx, self.vy) > 1e-4 or abs(self.wz) > 1e-4
+        ):
+            self.gait = GAITS["tripod"]
 
     def _on_step_height(self, msg):
         self.step_height = msg.data
