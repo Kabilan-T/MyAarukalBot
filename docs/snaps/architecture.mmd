@@ -1,0 +1,78 @@
+---
+config:
+  layout: elk
+---
+flowchart TB
+    DESC["aarukal_description - Model"]
+
+    subgraph SIM["aarukal_gazebo - Simulation"]
+        direction TB
+        JOINTS[Simulated Joints]
+        IMU[IMU]
+        CAM[RGB-D Camera]
+        FEET[Foot Force/Torque x6]
+        GT[ground_truth/odom]
+        JS[joint_state_broadcaster]
+        ALIGN[align_camera_point_cloud]
+        LEGCTRL[leg_controller]
+    end
+
+    
+    subgraph LOC["aarukal_locomotion - Locomotion"]
+        direction TB
+        PANEL[locomotion_panel]
+        GAIT[gait_engine]
+    end
+
+    VALID[Validation only]
+
+    subgraph ODOM["aarukal_odometry - Odometry"]
+        direction TB
+        LEGODOM[leg_odometry_node]
+        VO[rgbd_odometry]
+        EKF[lite_ekf_node]
+    end
+
+    subgraph NAV["aarukal_navigation - Navigation"]
+        direction TB
+        RTABMAP[rtabmap]
+        GCM[global_costmap]
+        LCM[local_costmap]
+        BT[bt_navigator]
+        PLAN[planner_server]
+        CTRL[controller_server]
+    end
+
+
+
+    GOAL[rviz: 2D Goal Pose]
+
+    DESC -->|URDF, spawned as| SIM
+    JOINTS --> JS
+    JS -->|/joint_states| LEGODOM
+    FEET -->|/foot_force_*| LEGODOM
+    IMU -->|/imu/data| LEGODOM
+    IMU -->|/imu/data| EKF
+    CAM -->|image / depth / info| VO
+    CAM -->|image / depth / info| RTABMAP
+    CAM -->|/camera/points| ALIGN
+    GT -.->|/ground_truth/odom| VALID
+
+    LEGODOM -->|/odometry/leg_twist| EKF
+    VO -->|/odometry/visual| EKF
+    EKF -->|/odometry/filtered, TF odom to base_link| RTABMAP
+    EKF -->|/odometry/filtered| BT
+
+    RTABMAP -->|/rtabmap/map| GCM
+    ALIGN -->|/camera/point_cloud/aligned| LCM
+
+    GOAL -->|/goal_pose| BT
+    BT --> PLAN
+    PLAN -->|/plan| CTRL
+    GCM --> CTRL
+    LCM --> CTRL
+    CTRL -->|/cmd_vel| GAIT
+    PANEL -->|/cmd_vel| GAIT
+    PANEL -->|/gait_engine/gait| GAIT
+    GAIT -->|/leg_controller/commands| LEGCTRL
+    LEGCTRL --> JOINTS
