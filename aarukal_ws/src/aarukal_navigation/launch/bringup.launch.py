@@ -95,7 +95,11 @@ def generate_launch_description():
     return LaunchDescription([
         scene, load_map, headless,
         sim,
-        Node(package="aarukal_locomotion", executable="gait_engine"),
+        Node(
+            package="aarukal_locomotion",
+            executable="gait_engine",
+            parameters=[{"use_sim_time": True}],
+        ),
         odometry,
         OpaqueFunction(function=_launch_setup),
         Node(

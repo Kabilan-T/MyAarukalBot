@@ -10,7 +10,9 @@ import rclpy
 from rclpy.node import Node
 from std_msgs.msg import Float64MultiArray
 
-# rf, rm, rr, lf, lm, lr x (coxa, femur, tibia), matching config/controllers.yaml.
+LEGS = ("rf", "rm", "rr", "lf", "lm", "lr")  # one controller each, see config/controllers.yaml
+
+# LEGS x (coxa, femur, tibia)
 STANDING_POSE = [
     0.3566, -0.0372, -0.6599,
     0.0300, -0.0372, -0.6599,
@@ -30,7 +32,7 @@ RATE_HZ = 50.0
 def main():
     rclpy.init()
     node = Node("send_leg_positions")
-    pub = node.create_publisher(Float64MultiArray, "/leg_controller/commands", 10)
+    pubs = [node.create_publisher(Float64MultiArray, f"/leg_{leg}_controller/commands", 10) for leg in LEGS]
     start = time.monotonic()
 
     def tick():
@@ -38,7 +40,8 @@ def main():
         offset = SINE_AMPLITUDE * math.sin(2 * math.pi * t / SINE_PERIOD_S)
         positions = list(STANDING_POSE)
         positions[SINE_JOINT_INDEX] += offset
-        pub.publish(Float64MultiArray(data=positions))
+        for i, pub in enumerate(pubs):
+            pub.publish(Float64MultiArray(data=positions[3 * i:3 * i + 3]))
 
     def report():
         t = time.monotonic() - start

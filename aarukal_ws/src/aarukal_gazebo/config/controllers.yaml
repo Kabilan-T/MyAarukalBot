@@ -5,27 +5,62 @@ controller_manager:
     joint_state_broadcaster:
       type: joint_state_broadcaster/JointStateBroadcaster
 
-    leg_controller:
+    leg_rf_controller:
       type: position_controllers/JointGroupPositionController
 
-leg_controller:
+    leg_rm_controller:
+      type: position_controllers/JointGroupPositionController
+
+    leg_rr_controller:
+      type: position_controllers/JointGroupPositionController
+
+    leg_lf_controller:
+      type: position_controllers/JointGroupPositionController
+
+    leg_lm_controller:
+      type: position_controllers/JointGroupPositionController
+
+    leg_lr_controller:
+      type: position_controllers/JointGroupPositionController
+
+leg_rf_controller:
   ros__parameters:
     joints:
       - coxa_joint_rf
       - femur_joint_rf
       - tibia_joint_rf
+
+leg_rm_controller:
+  ros__parameters:
+    joints:
       - coxa_joint_rm
       - femur_joint_rm
       - tibia_joint_rm
+
+leg_rr_controller:
+  ros__parameters:
+    joints:
       - coxa_joint_rr
       - femur_joint_rr
       - tibia_joint_rr
+
+leg_lf_controller:
+  ros__parameters:
+    joints:
       - coxa_joint_lf
       - femur_joint_lf
       - tibia_joint_lf
+
+leg_lm_controller:
+  ros__parameters:
+    joints:
       - coxa_joint_lm
       - femur_joint_lm
       - tibia_joint_lm
+
+leg_lr_controller:
+  ros__parameters:
+    joints:
       - coxa_joint_lr
       - femur_joint_lr
       - tibia_joint_lr

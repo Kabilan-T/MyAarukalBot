@@ -23,6 +23,8 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
+LEGS = ("rf", "rm", "rr", "lf", "lm", "lr")  # one controller each, see controllers.yaml
+
 
 def _resolve_scene_path(value):
     if os.path.isabs(value):
@@ -202,7 +204,7 @@ def _launch_setup(context, *args, **kwargs):
         Node(
             package="controller_manager",
             executable="spawner",
-            arguments=["leg_controller"],
+            arguments=[f"leg_{leg}_controller" for leg in LEGS] + ["--activate-as-group"],
         ),
     ]
 

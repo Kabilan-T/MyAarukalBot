@@ -48,7 +48,11 @@ def generate_launch_description():
             run_panel,
             headless,
             sim,
-            Node(package="aarukal_locomotion", executable="gait_engine"),
+            Node(
+                package="aarukal_locomotion",
+                executable="gait_engine",
+                parameters=[{"use_sim_time": True}],
+            ),
             Node(
                 package="aarukal_locomotion",
                 executable="locomotion_panel",

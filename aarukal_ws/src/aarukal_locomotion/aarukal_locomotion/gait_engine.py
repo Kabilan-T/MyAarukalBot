@@ -15,7 +15,7 @@ from aarukal_kinematics.leg_kinematics import inverse_kinematics
 
 from aarukal_locomotion.gaits import GAITS
 
-LEG_ORDER = ("rf", "rm", "rr", "lf", "lm", "lr")  # matches controllers.yaml
+LEGS = ("rf", "rm", "rr", "lf", "lm", "lr")  # one controller each, see controllers.yaml
 
 DEFAULT_STEP_HEIGHT = 0.04  # m, swing clearance
 RATE_HZ = 50.0
@@ -31,7 +31,9 @@ class GaitEngine(Node):
         self.wz = 0.0
         self.phase = 0.0
 
-        self.pub = self.create_publisher(Float64MultiArray, "/leg_controller/commands", 10)
+        self.pubs = {
+            leg: self.create_publisher(Float64MultiArray, f"/leg_{leg}_controller/commands", 10) for leg in LEGS
+        }
         self.create_subscription(Twist, "/cmd_vel", self._on_cmd_vel, 10)
         self.create_subscription(Float64, "/gait_engine/step_height", self._on_step_height, 10)
         self.create_subscription(String, "/gait_engine/gait", self._on_gait, 10)
@@ -43,11 +45,11 @@ class GaitEngine(Node):
         self.vx = msg.linear.x
         self.vy = msg.linear.y
         self.wz = msg.angular.z
-        # idle_standing ignores vx/vy/wz, so auto-switch to tripod once something's commanded (e.g. no panel).
+        # idle_standing ignores vx/vy/wz, so auto-switch to wave once something's commanded (e.g. no panel).
         if self.gait is GAITS["idle_standing"] and (
             math.hypot(self.vx, self.vy) > 1e-4 or abs(self.wz) > 1e-4
         ):
-            self.gait = GAITS["tripod"]
+            self.gait = GAITS["wave"]
 
     def _on_step_height(self, msg):
         self.step_height = msg.data
@@ -68,16 +70,13 @@ class GaitEngine(Node):
         if commanded:
             self.phase = (self.phase + dt * self.gait.cycle_hz) % 1.0
 
-        positions = [0.0] * 18
-        for i, leg in enumerate(LEG_ORDER):
+        for leg in LEGS:
             tau = (self.phase - self.gait.offsets[leg]) % 1.0
             target = self.gait.foot_target(
                 tau, MOUNTS[leg], self.vx, self.vy, self.wz, self.step_height,
             )
             solution = inverse_kinematics(*body_to_leg_local(leg, *target))
-            positions[i * 3:i * 3 + 3] = list(solution)
-
-        self.pub.publish(Float64MultiArray(data=positions))
+            self.pubs[leg].publish(Float64MultiArray(data=list(solution)))
 
 
 def main():
