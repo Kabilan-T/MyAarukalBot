@@ -1,0 +1,202 @@
+<mujoco model="aarukal_bot">
+  <compiler angle="radian" meshdir="meshes" />
+  <asset>
+    <mesh name="body" content_type="model/stl" file="body.STL" />
+    <mesh name="body_coll" content_type="model/stl" file="body_coll.STL" />
+    <mesh name="connect" content_type="model/stl" file="connect.STL" />
+    <mesh name="connect_coll" content_type="model/stl" file="connect_coll.STL" />
+    <mesh name="thigh_l" content_type="model/stl" file="thigh_l.STL" />
+    <mesh name="thigh_l_coll" content_type="model/stl" file="thigh_l_coll.STL" />
+    <mesh name="tibia_l" content_type="model/stl" file="tibia_l.STL" />
+    <mesh name="tibia_l_coll" content_type="model/stl" file="tibia_l_coll.STL" />
+  </asset>
+  <worldbody>
+    <body name="base_link" pos="0 0 0.25">
+      <freejoint name="root" />
+      <body name="body_link">
+        <inertial pos="-0.00364 0.000244 0.003339" quat="-0.0006816 0.706734 0.000506601 0.707479" mass="0.85" diaginertia="0.00891201 0.00617801 0.00298398" />
+        <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.16 0.18 0.22 1" density="0" mesh="body" />
+        <geom quat="1 0 0 0" type="mesh" rgba="0.16 0.18 0.22 1" mesh="body_coll" />
+        <body name="coxa_rf" pos="0.1248 -0.06164 0.001116" quat="-0.653281 -0.270598 0.653281 -0.270598">
+          <inertial pos="0.001002 -0.015538 -3.7e-05" quat="-0.0180798 0.708817 0.0221988 0.704811" mass="0.07" diaginertia="3.38209e-05 2.67859e-05 1.25532e-05" />
+          <joint name="coxa_joint_rf" range="-2.61799 2.61799" actuatorfrcrange="-2.8 2.8" damping="0.2" frictionloss="0.1" axis="1 0 0" armature="0.005" />
+          <geom pos="0 -0.0252 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.35 0.36 0.38 1" density="0" mesh="connect" />
+          <geom pos="0 -0.02633 0" quat="1 0 0 0" type="mesh" rgba="0.35 0.36 0.38 1" mesh="connect_coll" />
+          <body name="coxa_bracket_rf" pos="0 -0.054 0" quat="0 -0.707107 0 0.707107">
+            <inertial pos="0.001002 -0.015538 -3.7e-05" quat="-0.0180798 0.708818 0.0222054 0.70481" mass="0.03" diaginertia="1.44904e-05 1.14797e-05 5.37993e-06" />
+            <geom pos="0 -0.0252 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.22 0.24 0.26 1" density="0" mesh="connect" />
+            <geom pos="0 -0.02633 0" quat="1 0 0 0" type="mesh" rgba="0.22 0.24 0.26 1" mesh="connect_coll" />
+            <body name="femur_rf" quat="0 -1 0 0">
+              <inertial pos="-0.000712 -0.018915 -0.001354" quat="0.483975 0.497636 -0.561106 0.450874" mass="0.09" diaginertia="6.05857e-05 5.17724e-05 2.21319e-05" />
+              <joint name="femur_joint_rf" range="-2.61799 2.61799" actuatorfrcrange="-2.8 2.8" damping="0.2" frictionloss="0.1" axis="1 0 0" armature="0.005" />
+              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.28 0.29 0.31 1" density="0" mesh="thigh_l" />
+              <geom quat="1 0 0 0" type="mesh" rgba="0.28 0.29 0.31 1" mesh="thigh_l_coll" />
+              <body name="tibia_rf" pos="0 -0.0645 -0.0145" quat="0 0 -0.707107 0.707107">
+                <inertial pos="0.001745 0.055756 0.021364" quat="0.647742 0.757925 0.0590173 -0.0499706" mass="0.045" diaginertia="0.00014052 0.000139702 1.12487e-05" />
+                <joint name="tibia_joint_rf" range="-2.61799 2.61799" actuatorfrcrange="-2.8 2.8" damping="0.2" frictionloss="0.1" axis="1 0 0" armature="0.005" />
+                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.7 0.71 0.73 1" density="0" mesh="tibia_l" />
+                <geom quat="1 0 0 0" type="mesh" rgba="0.7 0.71 0.73 1" mesh="tibia_l_coll" />
+                <body name="tip_rf" pos="0.0015 0.1604 0.0302" />
+              </body>
+            </body>
+          </body>
+        </body>
+        <body name="coxa_rm" pos="0 -0.1034 0.001116" quat="-0.707107 0 0.707107 0">
+          <inertial pos="0.001002 -0.015538 -3.7e-05" quat="-0.0180798 0.708817 0.0221988 0.704811" mass="0.07" diaginertia="3.38209e-05 2.67859e-05 1.25532e-05" />
+          <joint name="coxa_joint_rm" range="-2.61799 2.61799" actuatorfrcrange="-2.8 2.8" damping="0.2" frictionloss="0.1" axis="1 0 0" armature="0.005" />
+          <geom pos="0 -0.0252 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.35 0.36 0.38 1" density="0" mesh="connect" />
+          <geom pos="0 -0.02633 0" quat="1 0 0 0" type="mesh" rgba="0.35 0.36 0.38 1" mesh="connect_coll" />
+          <body name="coxa_bracket_rm" pos="0 -0.054 0" quat="0 -0.707107 0 0.707107">
+            <inertial pos="0.001002 -0.015538 -3.7e-05" quat="-0.0180798 0.708818 0.0222054 0.70481" mass="0.03" diaginertia="1.44904e-05 1.14797e-05 5.37993e-06" />
+            <geom pos="0 -0.0252 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.22 0.24 0.26 1" density="0" mesh="connect" />
+            <geom pos="0 -0.02633 0" quat="1 0 0 0" type="mesh" rgba="0.22 0.24 0.26 1" mesh="connect_coll" />
+            <body name="femur_rm" quat="0 -1 0 0">
+              <inertial pos="-0.000712 -0.018915 -0.001354" quat="0.483975 0.497636 -0.561106 0.450874" mass="0.09" diaginertia="6.05857e-05 5.17724e-05 2.21319e-05" />
+              <joint name="femur_joint_rm" range="-2.61799 2.61799" actuatorfrcrange="-2.8 2.8" damping="0.2" frictionloss="0.1" axis="1 0 0" armature="0.005" />
+              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.28 0.29 0.31 1" density="0" mesh="thigh_l" />
+              <geom quat="1 0 0 0" type="mesh" rgba="0.28 0.29 0.31 1" mesh="thigh_l_coll" />
+              <body name="tibia_rm" pos="0 -0.0645 -0.0145" quat="0 0 -0.707107 0.707107">
+                <inertial pos="0.001745 0.055756 0.021364" quat="0.647742 0.757925 0.0590173 -0.0499706" mass="0.045" diaginertia="0.00014052 0.000139702 1.12487e-05" />
+                <joint name="tibia_joint_rm" range="-2.61799 2.61799" actuatorfrcrange="-2.8 2.8" damping="0.2" frictionloss="0.1" axis="1 0 0" armature="0.005" />
+                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.7 0.71 0.73 1" density="0" mesh="tibia_l" />
+                <geom quat="1 0 0 0" type="mesh" rgba="0.7 0.71 0.73 1" mesh="tibia_l_coll" />
+                <body name="tip_rm" pos="0.0015 0.1604 0.0302" />
+              </body>
+            </body>
+          </body>
+        </body>
+        <body name="coxa_rr" pos="-0.1248 -0.06164 0.001116" quat="-0.653281 0.270598 0.653281 0.270598">
+          <inertial pos="0.001002 -0.015538 -3.7e-05" quat="-0.0180798 0.708817 0.0221988 0.704811" mass="0.07" diaginertia="3.38209e-05 2.67859e-05 1.25532e-05" />
+          <joint name="coxa_joint_rr" range="-2.61799 2.61799" actuatorfrcrange="-2.8 2.8" damping="0.2" frictionloss="0.1" axis="1 0 0" armature="0.005" />
+          <geom pos="0 -0.0252 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.35 0.36 0.38 1" density="0" mesh="connect" />
+          <geom pos="0 -0.02633 0" quat="1 0 0 0" type="mesh" rgba="0.35 0.36 0.38 1" mesh="connect_coll" />
+          <body name="coxa_bracket_rr" pos="0 -0.054 0" quat="0 -0.707107 0 0.707107">
+            <inertial pos="0.001002 -0.015538 -3.7e-05" quat="-0.0180798 0.708818 0.0222054 0.70481" mass="0.03" diaginertia="1.44904e-05 1.14797e-05 5.37993e-06" />
+            <geom pos="0 -0.0252 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.22 0.24 0.26 1" density="0" mesh="connect" />
+            <geom pos="0 -0.02633 0" quat="1 0 0 0" type="mesh" rgba="0.22 0.24 0.26 1" mesh="connect_coll" />
+            <body name="femur_rr" quat="0 -1 0 0">
+              <inertial pos="-0.000712 -0.018915 -0.001354" quat="0.483975 0.497636 -0.561106 0.450874" mass="0.09" diaginertia="6.05857e-05 5.17724e-05 2.21319e-05" />
+              <joint name="femur_joint_rr" range="-2.61799 2.61799" actuatorfrcrange="-2.8 2.8" damping="0.2" frictionloss="0.1" axis="1 0 0" armature="0.005" />
+              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.28 0.29 0.31 1" density="0" mesh="thigh_l" />
+              <geom quat="1 0 0 0" type="mesh" rgba="0.28 0.29 0.31 1" mesh="thigh_l_coll" />
+              <body name="tibia_rr" pos="0 -0.0645 -0.0145" quat="0 0 -0.707107 0.707107">
+                <inertial pos="0.001745 0.055756 0.021364" quat="0.647742 0.757925 0.0590173 -0.0499706" mass="0.045" diaginertia="0.00014052 0.000139702 1.12487e-05" />
+                <joint name="tibia_joint_rr" range="-2.61799 2.61799" actuatorfrcrange="-2.8 2.8" damping="0.2" frictionloss="0.1" axis="1 0 0" armature="0.005" />
+                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.7 0.71 0.73 1" density="0" mesh="tibia_l" />
+                <geom quat="1 0 0 0" type="mesh" rgba="0.7 0.71 0.73 1" mesh="tibia_l_coll" />
+                <body name="tip_rr" pos="0.0015 0.1604 0.0302" />
+              </body>
+            </body>
+          </body>
+        </body>
+        <body name="coxa_lf" pos="0.1248 0.06164 0.001116" quat="-0.270598 -0.653281 0.270598 -0.653281">
+          <inertial pos="0.001002 -0.015538 -3.7e-05" quat="-0.0180798 0.708817 0.0221988 0.704811" mass="0.07" diaginertia="3.38209e-05 2.67859e-05 1.25532e-05" />
+          <joint name="coxa_joint_lf" range="-2.61799 2.61799" actuatorfrcrange="-2.8 2.8" damping="0.2" frictionloss="0.1" axis="1 0 0" armature="0.005" />
+          <geom pos="0 -0.0252 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.35 0.36 0.38 1" density="0" mesh="connect" />
+          <geom pos="0 -0.02633 0" quat="1 0 0 0" type="mesh" rgba="0.35 0.36 0.38 1" mesh="connect_coll" />
+          <body name="coxa_bracket_lf" pos="0 -0.054 0" quat="0 -0.707107 0 0.707107">
+            <inertial pos="0.001002 -0.015538 -3.7e-05" quat="-0.0180798 0.708818 0.0222054 0.70481" mass="0.03" diaginertia="1.44904e-05 1.14797e-05 5.37993e-06" />
+            <geom pos="0 -0.0252 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.22 0.24 0.26 1" density="0" mesh="connect" />
+            <geom pos="0 -0.02633 0" quat="1 0 0 0" type="mesh" rgba="0.22 0.24 0.26 1" mesh="connect_coll" />
+            <body name="femur_lf" quat="0 -1 0 0">
+              <inertial pos="-0.000712 -0.018915 -0.001354" quat="0.483975 0.497636 -0.561106 0.450874" mass="0.09" diaginertia="6.05857e-05 5.17724e-05 2.21319e-05" />
+              <joint name="femur_joint_lf" range="-2.61799 2.61799" actuatorfrcrange="-2.8 2.8" damping="0.2" frictionloss="0.1" axis="1 0 0" armature="0.005" />
+              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.28 0.29 0.31 1" density="0" mesh="thigh_l" />
+              <geom quat="1 0 0 0" type="mesh" rgba="0.28 0.29 0.31 1" mesh="thigh_l_coll" />
+              <body name="tibia_lf" pos="0 -0.0645 -0.0145" quat="0 0 -0.707107 0.707107">
+                <inertial pos="0.001745 0.055756 0.021364" quat="0.647742 0.757925 0.0590173 -0.0499706" mass="0.045" diaginertia="0.00014052 0.000139702 1.12487e-05" />
+                <joint name="tibia_joint_lf" range="-2.61799 2.61799" actuatorfrcrange="-2.8 2.8" damping="0.2" frictionloss="0.1" axis="1 0 0" armature="0.005" />
+                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.7 0.71 0.73 1" density="0" mesh="tibia_l" />
+                <geom quat="1 0 0 0" type="mesh" rgba="0.7 0.71 0.73 1" mesh="tibia_l_coll" />
+                <body name="tip_lf" pos="0.0015 0.1604 0.0302" />
+              </body>
+            </body>
+          </body>
+        </body>
+        <body name="coxa_lm" pos="0 0.1034 0.001116" quat="0 -0.707107 0 -0.707107">
+          <inertial pos="0.001002 -0.015538 -3.7e-05" quat="-0.0180798 0.708817 0.0221988 0.704811" mass="0.07" diaginertia="3.38209e-05 2.67859e-05 1.25532e-05" />
+          <joint name="coxa_joint_lm" range="-2.61799 2.61799" actuatorfrcrange="-2.8 2.8" damping="0.2" frictionloss="0.1" axis="1 0 0" armature="0.005" />
+          <geom pos="0 -0.0252 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.35 0.36 0.38 1" density="0" mesh="connect" />
+          <geom pos="0 -0.02633 0" quat="1 0 0 0" type="mesh" rgba="0.35 0.36 0.38 1" mesh="connect_coll" />
+          <body name="coxa_bracket_lm" pos="0 -0.054 0" quat="0 -0.707107 0 0.707107">
+            <inertial pos="0.001002 -0.015538 -3.7e-05" quat="-0.0180798 0.708818 0.0222054 0.70481" mass="0.03" diaginertia="1.44904e-05 1.14797e-05 5.37993e-06" />
+            <geom pos="0 -0.0252 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.22 0.24 0.26 1" density="0" mesh="connect" />
+            <geom pos="0 -0.02633 0" quat="1 0 0 0" type="mesh" rgba="0.22 0.24 0.26 1" mesh="connect_coll" />
+            <body name="femur_lm" quat="0 -1 0 0">
+              <inertial pos="-0.000712 -0.018915 -0.001354" quat="0.483975 0.497636 -0.561106 0.450874" mass="0.09" diaginertia="6.05857e-05 5.17724e-05 2.21319e-05" />
+              <joint name="femur_joint_lm" range="-2.61799 2.61799" actuatorfrcrange="-2.8 2.8" damping="0.2" frictionloss="0.1" axis="1 0 0" armature="0.005" />
+              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.28 0.29 0.31 1" density="0" mesh="thigh_l" />
+              <geom quat="1 0 0 0" type="mesh" rgba="0.28 0.29 0.31 1" mesh="thigh_l_coll" />
+              <body name="tibia_lm" pos="0 -0.0645 -0.0145" quat="0 0 -0.707107 0.707107">
+                <inertial pos="0.001745 0.055756 0.021364" quat="0.647742 0.757925 0.0590173 -0.0499706" mass="0.045" diaginertia="0.00014052 0.000139702 1.12487e-05" />
+                <joint name="tibia_joint_lm" range="-2.61799 2.61799" actuatorfrcrange="-2.8 2.8" damping="0.2" frictionloss="0.1" axis="1 0 0" armature="0.005" />
+                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.7 0.71 0.73 1" density="0" mesh="tibia_l" />
+                <geom quat="1 0 0 0" type="mesh" rgba="0.7 0.71 0.73 1" mesh="tibia_l_coll" />
+                <body name="tip_lm" pos="0.0015 0.1604 0.0302" />
+              </body>
+            </body>
+          </body>
+        </body>
+        <body name="coxa_lr" pos="-0.1248 0.06164 0.001116" quat="0.270598 -0.653281 -0.270598 -0.653281">
+          <inertial pos="0.001002 -0.015538 -3.7e-05" quat="-0.0180798 0.708817 0.0221988 0.704811" mass="0.07" diaginertia="3.38209e-05 2.67859e-05 1.25532e-05" />
+          <joint name="coxa_joint_lr" range="-2.61799 2.61799" actuatorfrcrange="-2.8 2.8" damping="0.2" frictionloss="0.1" axis="1 0 0" armature="0.005" />
+          <geom pos="0 -0.0252 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.35 0.36 0.38 1" density="0" mesh="connect" />
+          <geom pos="0 -0.02633 0" quat="1 0 0 0" type="mesh" rgba="0.35 0.36 0.38 1" mesh="connect_coll" />
+          <body name="coxa_bracket_lr" pos="0 -0.054 0" quat="0 -0.707107 0 0.707107">
+            <inertial pos="0.001002 -0.015538 -3.7e-05" quat="-0.0180798 0.708818 0.0222054 0.70481" mass="0.03" diaginertia="1.44904e-05 1.14797e-05 5.37993e-06" />
+            <geom pos="0 -0.0252 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.22 0.24 0.26 1" density="0" mesh="connect" />
+            <geom pos="0 -0.02633 0" quat="1 0 0 0" type="mesh" rgba="0.22 0.24 0.26 1" mesh="connect_coll" />
+            <body name="femur_lr" quat="0 -1 0 0">
+              <inertial pos="-0.000712 -0.018915 -0.001354" quat="0.483975 0.497636 -0.561106 0.450874" mass="0.09" diaginertia="6.05857e-05 5.17724e-05 2.21319e-05" />
+              <joint name="femur_joint_lr" range="-2.61799 2.61799" actuatorfrcrange="-2.8 2.8" damping="0.2" frictionloss="0.1" axis="1 0 0" armature="0.005" />
+              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.28 0.29 0.31 1" density="0" mesh="thigh_l" />
+              <geom quat="1 0 0 0" type="mesh" rgba="0.28 0.29 0.31 1" mesh="thigh_l_coll" />
+              <body name="tibia_lr" pos="0 -0.0645 -0.0145" quat="0 0 -0.707107 0.707107">
+                <inertial pos="0.001745 0.055756 0.021364" quat="0.647742 0.757925 0.0590173 -0.0499706" mass="0.045" diaginertia="0.00014052 0.000139702 1.12487e-05" />
+                <joint name="tibia_joint_lr" range="-2.61799 2.61799" actuatorfrcrange="-2.8 2.8" damping="0.2" frictionloss="0.1" axis="1 0 0" armature="0.005" />
+                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.7 0.71 0.73 1" density="0" mesh="tibia_l" />
+                <geom quat="1 0 0 0" type="mesh" rgba="0.7 0.71 0.73 1" mesh="tibia_l_coll" />
+                <body name="tip_lr" pos="0.0015 0.1604 0.0302" />
+              </body>
+            </body>
+          </body>
+        </body>
+        <body name="imu_link" pos="-0.00364 0.000244 0.003339">
+          <inertial pos="0 0 0" mass="0.001" diaginertia="1e-09 1e-09 1e-09" />
+        </body>
+        <body name="camera_link" pos="0.15 0 0.075" quat="0.991445 0 0.130526 0">
+          <inertial pos="0 0 0" mass="0.072" diaginertia="1e-09 1e-09 1e-09" />
+        </body>
+      </body>
+    </body>
+    <light pos="0 0 3" dir="0 0 -1" diffuse="1 1 1" />
+    <geom name="floor" type="plane" size="20 20 0.1" contype="0" conaffinity="1" friction="1 0.005 0.0001" rgba="0.8 0.9 0.8 1" />
+  </worldbody>
+  <option timestep="0.002" integrator="implicitfast" />
+  <default>
+    <geom contype="1" conaffinity="0" />
+  </default>
+  <actuator>
+    <position name="coxa_joint_rf" joint="coxa_joint_rf" kp="30.0" kv="3.0" ctrlrange="-2.6179939 2.6179939" forcerange="-2.8 2.8" />
+    <position name="femur_joint_rf" joint="femur_joint_rf" kp="30.0" kv="3.0" ctrlrange="-2.6179939 2.6179939" forcerange="-2.8 2.8" />
+    <position name="tibia_joint_rf" joint="tibia_joint_rf" kp="30.0" kv="3.0" ctrlrange="-2.6179939 2.6179939" forcerange="-2.8 2.8" />
+    <position name="coxa_joint_rm" joint="coxa_joint_rm" kp="30.0" kv="3.0" ctrlrange="-2.6179939 2.6179939" forcerange="-2.8 2.8" />
+    <position name="femur_joint_rm" joint="femur_joint_rm" kp="30.0" kv="3.0" ctrlrange="-2.6179939 2.6179939" forcerange="-2.8 2.8" />
+    <position name="tibia_joint_rm" joint="tibia_joint_rm" kp="30.0" kv="3.0" ctrlrange="-2.6179939 2.6179939" forcerange="-2.8 2.8" />
+    <position name="coxa_joint_rr" joint="coxa_joint_rr" kp="30.0" kv="3.0" ctrlrange="-2.6179939 2.6179939" forcerange="-2.8 2.8" />
+    <position name="femur_joint_rr" joint="femur_joint_rr" kp="30.0" kv="3.0" ctrlrange="-2.6179939 2.6179939" forcerange="-2.8 2.8" />
+    <position name="tibia_joint_rr" joint="tibia_joint_rr" kp="30.0" kv="3.0" ctrlrange="-2.6179939 2.6179939" forcerange="-2.8 2.8" />
+    <position name="coxa_joint_lf" joint="coxa_joint_lf" kp="30.0" kv="3.0" ctrlrange="-2.6179939 2.6179939" forcerange="-2.8 2.8" />
+    <position name="femur_joint_lf" joint="femur_joint_lf" kp="30.0" kv="3.0" ctrlrange="-2.6179939 2.6179939" forcerange="-2.8 2.8" />
+    <position name="tibia_joint_lf" joint="tibia_joint_lf" kp="30.0" kv="3.0" ctrlrange="-2.6179939 2.6179939" forcerange="-2.8 2.8" />
+    <position name="coxa_joint_lm" joint="coxa_joint_lm" kp="30.0" kv="3.0" ctrlrange="-2.6179939 2.6179939" forcerange="-2.8 2.8" />
+    <position name="femur_joint_lm" joint="femur_joint_lm" kp="30.0" kv="3.0" ctrlrange="-2.6179939 2.6179939" forcerange="-2.8 2.8" />
+    <position name="tibia_joint_lm" joint="tibia_joint_lm" kp="30.0" kv="3.0" ctrlrange="-2.6179939 2.6179939" forcerange="-2.8 2.8" />
+    <position name="coxa_joint_lr" joint="coxa_joint_lr" kp="30.0" kv="3.0" ctrlrange="-2.6179939 2.6179939" forcerange="-2.8 2.8" />
+    <position name="femur_joint_lr" joint="femur_joint_lr" kp="30.0" kv="3.0" ctrlrange="-2.6179939 2.6179939" forcerange="-2.8 2.8" />
+    <position name="tibia_joint_lr" joint="tibia_joint_lr" kp="30.0" kv="3.0" ctrlrange="-2.6179939 2.6179939" forcerange="-2.8 2.8" />
+  </actuator>
+  <keyframe>
+    <key name="stand" qpos="0.00006 0.00000 0.15701 1.00000 -0.00000 0.00008 0.00014 0.35664 -0.03522 -0.66883 0.03000 -0.03525 -0.66865 -0.29663 -0.03528 -0.66827 -0.29663 -0.03522 -0.66884 0.03001 -0.03525 -0.66867 0.35664 -0.03528 -0.66828" ctrl="0.35664 -0.03719 -0.65988 0.03000 -0.03719 -0.65988 -0.29663 -0.03719 -0.65988 -0.29663 -0.03719 -0.65988 0.03000 -0.03719 -0.65988 0.35664 -0.03719 -0.65988" />
+  </keyframe>
+</mujoco>

@@ -1,0 +1,7 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+gymnasium==1.4.0
+matplotlib==3.11.2
+mujoco==3.16.0
+numpy==2.5.4
+stable_baselines3==2.9.0
+torch==2.14.1+cpu

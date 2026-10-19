@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hexapod training</title>
+<style>
+:root { color-scheme: light; --page:#f6f6f6; --surface:#fff; --text:#191919; --muted:#666; --line:#e4e4e4; --s1:#257de0; --s2:#f47230; --good:#0aac23; --warn:#fbb315; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --page:#101010; --surface:#191919; --text:#efefef; --muted:#9c9c9c; --line:#333; --s1:#338ced; --s2:#e76624; } }
+* { box-sizing: border-box; }
+body { margin:0; padding:24px; background:var(--page); color:var(--text); font:15px/1.45 system-ui, sans-serif; }
+main { max-width:1240px; margin:auto; }
+header { display:flex; flex-wrap:wrap; gap:12px 20px; align-items:end; margin-bottom:16px; }
+h1 { font-size:22px; margin:0; flex:1 1 260px; }
+label { font-size:13px; color:var(--muted); display:grid; gap:4px; }
+select { font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:6px 10px; min-width:180px; }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:16px; }
+.status { display:flex; flex-wrap:wrap; gap:8px 32px; align-items:baseline; }
+.status b { font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; }
+.status span { color:var(--muted); font-size:13px; display:block; }
+#state::before { content:""; display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:8px; background:var(--muted); }
+#state.running::before { background:var(--good); }
+#state.stopped::before { background:var(--warn); border-radius:2px; }
+.bar { height:8px; background:var(--line); border-radius:4px; margin-top:14px; overflow:hidden; }
+.bar i { display:block; height:100%; width:0; background:var(--s1); }
+#note { color:var(--muted); font-size:13px; margin:10px 0 0; min-height:1.4em; }
+.legend { display:flex; flex-wrap:wrap; gap:18px; margin:16px 0; font-size:13px; color:var(--muted); }
+.legend i { display:inline-block; width:22px; border-top:2px solid; vertical-align:middle; margin-right:6px; }
+.legend i.base { border-top-style:dashed; border-color:var(--text); }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)); gap:16px; }
+h2 { font-size:15px; margin:0; } .hint { font-size:13px; color:var(--muted); margin:0 0 8px; }
+.plot { position:relative; } svg { display:block; width:100%; height:200px; } svg text { fill:var(--muted); font-size:11px; }
+.empty { height:200px; display:grid; place-items:center; color:var(--muted); font-size:14px; text-align:center; }
+.tip { position:absolute; top:4px; pointer-events:none; background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:6px 9px; font-size:12px; color:var(--muted); display:none; white-space:nowrap; }
+.tip b { color:var(--text); }
+details { margin-top:16px; } table { border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; margin-top:10px; } th,td { text-align:right; padding:5px 12px; border-bottom:1px solid var(--line); } th:first-child,td:first-child { text-align:left; } .scroll { overflow-x:auto; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Hexapod training</h1>
+  <label>Run <select id="run"></select></label>
+  <label>Compare with <select id="other"></select></label>
+</header>
+<section class="card">
+  <div class="status">
+    <div><b id="state">–</b><span>status</span></div>
+    <div><b id="steps">–</b><span>steps done</span></div>
+    <div><b id="left">–</b><span id="leftlabel">time left</span></div>
+    <div><b id="fps">–</b><span>steps per second</span></div>
+  </div>
+  <div class="bar"><i id="fill"></i></div>
+  <p id="note"></p>
+</section>
+<div class="legend" id="legend"></div>
+<p class="hint">While training, the robot tries random small changes, so its curve starts worse than plain wave. The final comparison is made without them.</p>
+<div class="grid" id="grid"></div>
+<details class="card"><summary>Latest values as a table</summary><div class="scroll"><table id="table"></table></div></details>
+</main>
+<script>
+const REFRESH_MS = 5000, X = "time/total_timesteps";
+const GRAPHS = [
+  { key:"rollout/ep_rew_mean", base:"reward", title:"Reward", hint:"Total per episode. Higher is better.", digits:0 },
+  { key:"walk/fall_percent", base:"fall_percent", title:"Falls", hint:"Percent of episodes. Lower is better.", digits:1, unit:" %" },
+  { key:"walk/speed_error", base:"speed_error", title:"Speed error", hint:"mm/s away from the commanded speed. Lower is better.", digits:1, unit:" mm/s" },
+  { key:"walk/drift", base:"drift", title:"Heading drift", hint:"deg/s away from the commanded turn rate. Lower is better.", digits:2, unit:" °/s" },
+  { key:"walk/tilt", base:"tilt", title:"Body tilt", hint:"Average in degrees. Lower is better.", digits:2, unit:"°" },
+  { key:"walk/leg_contact_percent", base:"leg_contact_percent", title:"Lifted leg touching the floor", hint:"Percent of the time. Lower is better.", digits:1, unit:" %" },
+];
+const $ = id => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+const svg = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; return e; };
+const short = v => v >= 1e6 ? +(v / 1e6).toFixed(2) + "M" : v >= 1e3 ? Math.round(v / 1e3) + "k" : String(v);
+const fmt = (v, g) => v == null ? "no data" : v.toFixed(g.digits) + (g.unit || "");
+const last = a => { if (a) for (let i = a.length - 1; i >= 0; i--) if (a[i] != null) return a[i]; return null; };
+const duration = s => s >= 3600 ? Math.floor(s / 3600) + " h " + Math.round(s % 3600 / 60) + " min" : s >= 60 ? Math.round(s / 60) + " min" : Math.round(s) + " s";
+let shown = [];
+
+function ticks(lo, hi, n) {
+  const raw = (hi - lo) / n, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map(m => m * mag).find(s => s >= raw), out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-6; v += step) out.push(+v.toPrecision(10));
+  return out;
+}
+function points(run, g) {
+  const xs = run.columns[X] || [], ys = run.columns[g.key] || [];
+  return xs.map((x, i) => [x, ys[i]]).filter(p => p[0] != null && p[1] != null);
+}
+function draw(card, g) {
+  const plot = card.querySelector(".plot"); plot.replaceChildren();
+  const series = shown.map((r, i) => ({ name:r.name, color:`var(--s${i + 1})`, pts:points(r, g) })).filter(s => s.pts.length);
+  if (!series.length) { plot.append(el("div", "No data in this run", "empty")); return; }
+  const base = shown[0].baseline[g.base], W = Math.max(300, plot.clientWidth), H = 200, L = 44, R = 12, T = 10, B = 24;
+  const all = series.flatMap(s => s.pts.map(p => p[1])).concat(base == null ? [] : [base]);
+  let lo = Math.min(...all), hi = Math.max(...all);
+  if (g.key !== "rollout/ep_rew_mean") lo = Math.min(0, lo);
+  const pad = (hi - lo) * .06 || 1; hi += pad; if (lo !== 0) lo -= pad;
+  const xmax = Math.max(...series.flatMap(s => s.pts.map(p => p[0])), 1);
+  const x = v => L + v / xmax * (W - L - R), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const s = svg("svg", { viewBox:`0 0 ${W} ${H}`, role:"img", "aria-label":g.title });
+  for (const v of ticks(lo, hi, 4)) s.append(svg("line", { x1:L, x2:W - R, y1:y(v), y2:y(v), stroke:"var(--line)" }), svg("text", { x:L - 6, y:y(v) + 4, "text-anchor":"end" }, String(v)));
+  for (const v of ticks(0, xmax, 4)) s.append(svg("text", { x:x(v), y:H - 6, "text-anchor":v === 0 ? "start" : x(v) > W - 30 ? "end" : "middle" }, short(v)));
+  if (base != null) s.append(svg("line", { x1:L, x2:W - R, y1:y(base), y2:y(base), stroke:"var(--text)", "stroke-width":1.5, "stroke-dasharray":"5 4" }));
+  for (const q of series) {
+    s.append(svg("polyline", { points:q.pts.map(p => x(p[0]).toFixed(1) + "," + y(p[1]).toFixed(1)).join(" "), fill:"none", stroke:q.color, "stroke-width":2, "stroke-linejoin":"round" }));
+    if (q.pts.length === 1) s.append(svg("circle", { cx:x(q.pts[0][0]), cy:y(q.pts[0][1]), r:4, fill:q.color }));
+  }
+  const cross = svg("line", { y1:T, y2:H - B, stroke:"var(--muted)", visibility:"hidden" }); s.append(cross);
+  const tip = el("div", undefined, "tip"); plot.append(s, tip);
+  plot.onpointermove = e => {
+    const box = s.getBoundingClientRect(), at = ((e.clientX - box.left) / box.width * W - L) / (W - L - R) * xmax;
+    const near = q => q.pts.reduce((a, b) => Math.abs(b[0] - at) < Math.abs(a[0] - at) ? b : a);
+    const px = x(near(series[0])[0]); cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("visibility", "visible");
+    tip.replaceChildren(el("div", short(near(series[0])[0]) + " steps"));
+    for (const q of series) { const row = el("div"); row.append(el("b", fmt(near(q)[1], g)), " " + q.name); tip.append(row); }
+    if (base != null) { const row = el("div"); row.append(el("b", fmt(base, g)), " plain wave"); tip.append(row); }
+    tip.style.display = "block"; const left = px / W * box.width; tip.style.left = (left > box.width / 2 ? left - tip.offsetWidth - 10 : left + 10) + "px";
+  };
+  plot.onpointerleave = () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); };
+}
+function render() {
+  const run = shown[0]; if (!run) return;
+  const c = run.columns, done = last(c[X]) || 0, total = run.total_steps, fps = last(c["time/fps"]);
+  $("state").textContent = run.state[0].toUpperCase() + run.state.slice(1); $("state").className = run.state;
+  $("steps").textContent = short(done) + (total ? " of " + short(total) : "");
+  const running = run.state === "running";
+  $("leftlabel").textContent = running ? "time left" : "training time";
+  $("left").textContent = running ? (fps && total ? duration(Math.max(0, total - done) / fps) : "–") : (last(c["time/time_elapsed"]) != null ? duration(last(c["time/time_elapsed"])) : "–");
+  $("fps").textContent = fps ? Math.round(fps).toLocaleString("en") : "–";
+  $("fill").style.width = (total ? Math.min(100, done / total * 100) : run.state === "finished" ? 100 : 0) + "%";
+  const age = run.seconds_since_update;
+  $("note").textContent = !done ? (running ? "Training has started. The first values appear after the first update." : "This run has no data.") : running ? "Last update " + duration(age) + " ago." : "";
+  const lg = $("legend"); lg.replaceChildren();
+  shown.forEach((r, i) => { const s = el("span"), k = el("i"); k.style.borderColor = `var(--s${i + 1})`; s.append(k, r.name); lg.append(s); });
+  if (Object.keys(run.baseline).length) { const s = el("span"); s.append(el("i", undefined, "base"), "plain wave, no learning"); lg.append(s); }
+  GRAPHS.forEach((g, i) => draw($("grid").children[i], g));
+  const t = $("table"); t.replaceChildren(); const head = el("tr"); ["", ...shown.map(r => r.name), "plain wave"].forEach(h => head.append(el("th", h))); t.append(head);
+  for (const g of GRAPHS) { const tr = el("tr"); tr.append(el("td", g.title)); shown.forEach(r => tr.append(el("td", fmt(last(r.columns[g.key]), g)))); tr.append(el("td", fmt(run.baseline[g.base], g))); t.append(tr); }
+}
+function fill(select, names, none) {
+  const keep = select.value, want = (none ? [""] : []).concat(names);
+  if ([...select.options].map(o => o.value).join("\n") === want.join("\n") && select.options.length) return;
+  select.replaceChildren(...want.map(n => { const o = el("option", n || none); o.value = n; return o; }));
+  if (want.includes(keep)) select.value = keep;
+}
+let ticket = 0;
+async function refresh() {
+  const mine = ++ticket;
+  try {
+    const names = await (await fetch("/api/runs")).json();
+    fill($("run"), names); fill($("other"), names, "none");
+    if (!names.length) { $("note").textContent = "No training runs yet. They appear here by themselves."; return; }
+    const pick = [$("run").value]; if ($("other").value && $("other").value !== pick[0]) pick.push($("other").value);
+    const got = await Promise.all(pick.map(n => fetch("/api/run?name=" + encodeURIComponent(n)).then(r => r.json())));
+    if (mine === ticket) { shown = got; render(); }
+  } catch (e) { $("note").textContent = "The progress page server is not answering. Training is not affected."; }
+}
+for (const g of GRAPHS) { const c = el("section", undefined, "card"); c.append(el("h2", g.title), el("p", g.hint, "hint"), el("div", undefined, "plot")); $("grid").append(c); }
+$("run").onchange = $("other").onchange = refresh; addEventListener("resize", render);
+refresh(); setInterval(refresh, REFRESH_MS);
+</script>
+</body>
+</html>
