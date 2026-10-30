@@ -15,6 +15,7 @@
   <exec_depend>nav2_lifecycle_manager</exec_depend>
   <exec_depend>aarukal_gazebo</exec_depend>
   <exec_depend>aarukal_locomotion</exec_depend>
+  <exec_depend>aarukal_fault_tolerance</exec_depend>
   <exec_depend>aarukal_odometry</exec_depend>
   <exec_depend>rtabmap_slam</exec_depend>
   <exec_depend>rviz2</exec_depend>

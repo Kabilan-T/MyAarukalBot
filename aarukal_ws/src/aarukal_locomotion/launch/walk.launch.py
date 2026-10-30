@@ -49,6 +49,11 @@ def generate_launch_description():
             headless,
             sim,
             Node(
+                package="aarukal_fault_tolerance",
+                executable="joint_status",
+                parameters=[{"use_sim_time": True}],
+            ),
+            Node(
                 package="aarukal_locomotion",
                 executable="gait_engine",
                 parameters=[{"use_sim_time": True}],

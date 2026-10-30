@@ -12,6 +12,7 @@
   <exec_depend>std_msgs</exec_depend>
   <exec_depend>aarukal_kinematics</exec_depend>
   <exec_depend>aarukal_gazebo</exec_depend>
+  <!-- walk.launch.py also starts joint_status from aarukal_fault_tolerance, which depends on this package. -->
   <exec_depend>python3-pyqt5</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>

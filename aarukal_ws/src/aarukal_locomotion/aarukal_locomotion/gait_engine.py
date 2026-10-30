@@ -8,6 +8,7 @@ import math
 import rclpy
 from geometry_msgs.msg import Twist
 from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, QoSProfile
 from std_msgs.msg import Float64, Float64MultiArray, String
 
 from aarukal_kinematics.body_frame import MOUNTS, body_to_leg_local
@@ -30,6 +31,7 @@ class GaitEngine(Node):
         self.vy = 0.0
         self.wz = 0.0
         self.phase = 0.0
+        self.joints_ok = False  # until joint_status says so
 
         self.pubs = {
             leg: self.create_publisher(Float64MultiArray, f"/leg_{leg}_controller/commands", 10) for leg in LEGS
@@ -37,6 +39,8 @@ class GaitEngine(Node):
         self.create_subscription(Twist, "/cmd_vel", self._on_cmd_vel, 10)
         self.create_subscription(Float64, "/gait_engine/step_height", self._on_step_height, 10)
         self.create_subscription(String, "/gait_engine/gait", self._on_gait, 10)
+        latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.create_subscription(String, "/joint_status/failed", self._on_failed, latched)
 
         self._last_time = self.get_clock().now()
         self.create_timer(1.0 / RATE_HZ, self._tick)
@@ -61,10 +65,17 @@ class GaitEngine(Node):
         else:
             self.get_logger().warn(f"unknown gait '{msg.data}', ignoring")
 
+    def _on_failed(self, msg):
+        if msg.data:
+            self.get_logger().error(f"stopped, broken joint: {msg.data}")
+        self.joints_ok = not msg.data
+
     def _tick(self):
         now = self.get_clock().now()
         dt = (now - self._last_time).nanoseconds * 1e-9
         self._last_time = now
+        if not self.joints_ok:
+            return
 
         commanded = math.hypot(self.vx, self.vy) > 1e-4 or abs(self.wz) > 1e-4
         if commanded:

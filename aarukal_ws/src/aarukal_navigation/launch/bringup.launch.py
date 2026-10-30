@@ -63,6 +63,12 @@ def generate_launch_description():
         description="Name of a saved map under aarukal_mapping/maps/<name>.db to "
                      "localize against - see aarukal_mapping for how to build one.",
     )
+    policy = DeclareLaunchArgument(
+        "policy",
+        default_value="trained_model_wave_gait_2026-12-27_15-24",
+        description="Trained model that takes over once a joint is broken and its leg is lifted. "
+                     "policy:=none uses the plain gait instead.",
+    )
     headless = DeclareLaunchArgument(
         "headless",
         default_value="false",
@@ -86,6 +92,13 @@ def generate_launch_description():
         launch_arguments={"run_ekf": "true"}.items(),
     )
 
+    five_leg_walk = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            PathJoinSubstitution([FindPackageShare("aarukal_fault_tolerance"), "launch", "five_leg_walk.launch.py"])
+        ),
+        launch_arguments={"policy": LaunchConfiguration("policy")}.items(),
+    )
+
     nav2_params = PathJoinSubstitution(
         [FindPackageShare("aarukal_navigation"), "config", "nav2_params.yaml"]
     )
@@ -93,13 +106,19 @@ def generate_launch_description():
     lifecycle_nodes = ["controller_server", "planner_server", "behavior_server", "bt_navigator"]
 
     return LaunchDescription([
-        scene, load_map, headless,
+        scene, load_map, policy, headless,
         sim,
+        Node(
+            package="aarukal_fault_tolerance",
+            executable="joint_status",
+            parameters=[{"use_sim_time": True}],
+        ),
         Node(
             package="aarukal_locomotion",
             executable="gait_engine",
             parameters=[{"use_sim_time": True}],
         ),
+        five_leg_walk,
         odometry,
         OpaqueFunction(function=_launch_setup),
         Node(

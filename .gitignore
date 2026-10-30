@@ -27,3 +27,7 @@ tmp/*
 
 # --- rtabmap map databases -----------------------------------------------
 *.db
+
+# --- training results ----------------------------------------------------
+learning/runs/
+learning/evaluation/eval_data/
