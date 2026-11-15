@@ -21,7 +21,7 @@ COLUMNS = ["time", "command_vx", "command_vy", "command_wz", "x", "y", "z", "yaw
 
 
 def add_walk_arguments(parser):
-    parser.add_argument("--vx", type=float, default=0.05, help="m/s")
+    parser.add_argument("--vx", type=float, default=0.02, help="m/s, with faulty legs at most 0.02")
     parser.add_argument("--vy", type=float, default=0.0, help="m/s")
     parser.add_argument("--wz", type=float, default=0.0, help="rad/s")
     parser.add_argument("--seconds", type=float, default=30.0)

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hexapod walking</title>
+<style>
+:root { color-scheme: light; --page:#f6f6f6; --surface:#fff; --text:#191919; --muted:#666; --line:#e4e4e4; --s1:#257de0; --s2:#f47230; --good:#0aac23; --warn:#fbb315; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --page:#101010; --surface:#191919; --text:#efefef; --muted:#9c9c9c; --line:#333; --s1:#338ced; --s2:#e76624; } }
+* { box-sizing: border-box; }
+body { margin:0; padding:24px; background:var(--page); color:var(--text); font:15px/1.45 system-ui, sans-serif; }
+main { max-width:1240px; margin:auto; } main.wide { max-width:1640px; }
+header { display:flex; flex-wrap:wrap; gap:4px 28px; align-items:center; border-bottom:1px solid var(--line); margin-bottom:16px; }
+h1 { font-size:20px; margin:0; }
+[role=tab] { border:0; border-bottom:3px solid transparent; border-radius:0; background:none; padding:10px 6px; margin-right:12px; color:var(--muted); }
+[role=tab][aria-selected=true] { color:var(--text); border-color:var(--s1); font-weight:600; }
+:focus-visible { outline:2px solid var(--s1); outline-offset:1px; } [hidden] { display:none !important; }
+label { font-size:13px; color:var(--muted); display:flex; gap:8px; align-items:center; }
+select, button { font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:6px 10px; max-width:100%; }
+button { cursor:pointer; } button:disabled { opacity:.5; cursor:default; }
+.warning { color:var(--text); border-left:3px solid var(--warn); padding-left:10px; margin:0 0 10px; font-size:13px; }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:16px; }
+.status { display:flex; flex-wrap:wrap; gap:8px 32px; align-items:baseline; }
+.status b { font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; }
+.status span { color:var(--muted); font-size:13px; display:block; }
+#state::before { content:""; display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:8px; background:var(--muted); }
+#state.running::before { background:var(--good); }
+#state.stopped::before { background:var(--warn); border-radius:2px; }
+.bar { height:8px; background:var(--line); border-radius:4px; margin-top:14px; overflow:hidden; }
+.bar i { display:block; height:100%; width:0; background:var(--s1); }
+#note { color:var(--muted); font-size:13px; margin:10px 0 0; min-height:1.4em; }
+.legend { display:flex; flex-wrap:wrap; gap:18px; margin:16px 0; font-size:13px; color:var(--muted); }
+.legend i { display:inline-block; width:22px; border-top:2px solid; vertical-align:middle; margin-right:6px; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr)); gap:16px; margin-top:16px; }
+.cards .card:first-child { grid-column:1/-1; }
+h2 { font-size:15px; margin:0; } .hint { font-size:13px; color:var(--muted); margin:0 0 8px; }
+.plot { position:relative; } svg { display:block; width:100%; } svg text { fill:var(--muted); font-size:11px; }
+.empty { height:160px; display:grid; place-items:center; color:var(--muted); font-size:14px; text-align:center; }
+.tip { position:absolute; top:4px; pointer-events:none; background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:6px 9px; font-size:12px; color:var(--muted); display:none; white-space:nowrap; }
+.tip b { color:var(--text); }
+.controls { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; margin-bottom:12px; }
+.primary { background:var(--s1); border-color:var(--s1); color:#fff; }
+.scroll { overflow-x:auto; } table { border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; width:100%; }
+th, td { text-align:right; padding:6px 10px; border-bottom:1px solid var(--line); white-space:nowrap; } th { color:var(--muted); font-weight:500; }
+th:first-child, td:first-child { text-align:left; } td.better { color:var(--good); } td.worse { color:var(--s2); }
+td button, th button { border:0; padding:0; background:none; font-size:13px; color:inherit; font-weight:inherit; }
+#means { margin:12px 0 16px; } #means:empty { display:none; }
+.split { display:grid; grid-template-columns:440px minmax(0,1fr); gap:16px; align-items:start; }
+.list { position:sticky; top:16px; padding:0; max-height:calc(100vh - 32px); overflow:auto; }
+.list thead th { position:sticky; top:0; background:var(--surface); } .list tbody tr { cursor:pointer; } .list tbody tr:hover { background:var(--page); }
+.list tbody tr.picked { background:color-mix(in srgb, var(--s1) 16%, var(--surface)); }
+.list .empty-row td { color:var(--muted); }
+.pair { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:12px; font-size:13px; color:var(--muted); } .pair select { padding:3px 6px; }
+.title { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; } .title h2 { font-size:18px; margin-right:auto; }
+.top { display:grid; grid-template-columns:minmax(0,640px) minmax(300px,1fr); gap:16px; align-items:start; margin-bottom:16px; }
+.card.film { padding:0; } #film video { display:block; width:100%; border-radius:8px 8px 0 0; background:#000; } .speed { display:flex; flex-wrap:wrap; gap:8px; padding:10px; } .speed [aria-pressed=true] { border-color:var(--s1); box-shadow:inset 0 0 0 1px var(--s1); }
+.graphs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr)); gap:16px; } .graphs a { display:block; padding:8px; background:#fff; } .graphs img { display:block; width:100%; }
+@media (max-width:1300px) { .top { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:900px) { body { padding:12px; } .split { grid-template-columns:minmax(0,1fr); } .list { position:static; max-height:40vh; } }
+@media (max-width:500px) { th, td { padding:6px 4px; } }
+</style>
+</head>
+<body>
+<main id="main">
+<header>
+  <h1>Hexapod walking</h1>
+  <div role="tablist">
+    <button role="tab" id="traintab" aria-controls="train">Train</button><button role="tab" id="evaltab" aria-controls="eval">Eval</button>
+  </div>
+</header>
+<div id="train" role="tabpanel" aria-labelledby="traintab">
+<div class="controls">
+  <label>Training <select id="run"></select></label>
+  <label>Compare with <select id="other"></select></label>
+  <button id="save">Save graphs</button>
+</div>
+<section class="card">
+  <div class="status">
+    <div><b id="state">–</b><span>status</span></div>
+    <div><b id="episodes">–</b><span>episodes done</span></div>
+    <div><b id="left">–</b><span id="leftlabel">time left</span></div>
+    <div><b id="rate">–</b><span>episodes per minute</span></div>
+  </div>
+  <div class="bar"><i id="fill"></i></div>
+  <p id="note"></p>
+  <p id="saved" class="hint" role="status"></p>
+</section>
+<div class="cards" id="cards"></div>
+</div>
+<div id="eval" role="tabpanel" aria-labelledby="evaltab" hidden>
+<div class="controls">
+  <label>Model <select id="model"></select></label>
+  <button id="evalone" class="primary">Evaluate this fault</button>
+  <button id="evalall">Evaluate all faults</button>
+  <button id="stopjob" hidden>Stop</button>
+</div>
+<p id="job" class="hint" role="status"></p>
+<p class="hint">Every walk is 20 s straight ahead at 0.02 m/s, so 40 cm is perfect. A run that is still training uses its newest checkpoint. One fault takes about 1.5 minutes, all of them about half an hour.</p>
+<section id="means" class="card scroll"></section>
+<div class="split">
+  <section class="card list">
+    <table><thead id="listhead"></thead><tbody id="list"></tbody></table>
+    <div class="pair">Any other fault <select id="joint1" aria-label="first joint"></select><select id="leg1" aria-label="first leg"></select> and <select id="joint2" aria-label="second joint"></select><select id="leg2" aria-label="second leg"></select><button id="show">Show</button></div>
+  </section>
+  <div>
+    <div class="title"><h2 id="fault"></h2><button id="before">← Previous</button><button id="after">Next →</button></div>
+    <p id="which" class="hint"></p>
+    <div class="top"><section id="film" class="card film"></section><section id="numbers" class="card scroll"></section></div>
+    <div id="graphs" class="graphs"></div>
+  </div>
+</div>
+</div>
+</main>
+<script>
+const REFRESH_MS = 5000, FAINT = .45, stepsPerEpisode = run => (run.reward_rules || {}).EPISODE_STEPS || 500;  // unless the robot falls
+const GROUPS = { two_legs: ["two faulty legs", "var(--s1)"], one_leg: ["one faulty leg", "var(--s2)"] };
+const GRAPHS = [
+  { key:"reward", title:"Reward per episode", hint:"Higher is better.", groups:["two_legs", "one_leg"], height:340, digits:0, unit:"" },
+  { key:"balance_percent", title:"Balance (%)", hint:"How safely the weight is inside the standing feet. Higher is better.", groups:["two_legs", "one_leg"], height:260, digits:0, unit:" %" },
+  { key:"tilt_95", title:"Tilt, 95th percentile (°)", hint:"The body leans less than this for 95 % of the episode. Lower is better.", groups:["two_legs", "one_leg"], height:260, digits:1, unit:"°" },
+  { key:"drift", title:"Trajectory drift (cm)", hint:"How far beside the asked path the episode ends. Lower is better.", groups:["two_legs", "one_leg"], height:260, digits:1, unit:" cm" },
+  { key:"touch_percent", title:"Legs touching (%)", hint:"How long legs touch each other or the body. Lower is better.", groups:["two_legs", "one_leg"], height:260, digits:1, unit:" %" },
+  { key:"fastest_joint", title:"Fastest joint (rad/s)", hint:"The highest speed of any joint in the episode. Lower is smoother.", groups:["two_legs", "one_leg"], height:260, digits:1, unit:" rad/s" },
+];
+const $ = id => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+const svg = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; return e; };
+const last = a => { if (a) for (let i = a.length - 1; i >= 0; i--) if (a[i] != null) return a[i]; return null; };
+const duration = s => s >= 3600 ? Math.floor(s / 3600) + " h " + Math.round(s % 3600 / 60) + " min" : s >= 60 ? Math.round(s / 60) + " min" : Math.round(s) + " s";
+let run = null, other = null;
+
+function ticks(lo, hi, n) {
+  const raw = (hi - lo) / n, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map(m => m * mag).find(s => s >= raw), out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-6; v += step) out.push(+v.toPrecision(10));
+  return out;
+}
+const episodesOf = run => run.columns["walk/episodes"] || (run.columns["time/total_timesteps"] || []).map(v => v / stepsPerEpisode(run));
+function line(run, g, group) {
+  const c = run.columns, old = !c["one_leg/reward"] && !c["two_legs/reward"];  // runs before the two groups existed had one faulty leg
+  const useOld = old && group === "one_leg" && g.key === "reward", values = c[useOld ? "rollout/ep_rew_mean" : group + "/" + g.key] || [];
+  return { base:useOld ? run.baseline.reward : (run.baseline[group] || {})[g.key], pts:episodesOf(run).map((n, i) => [n, values[i]]).filter(p => p[0] != null && p[1] != null) };
+}
+function draw(card, g, width = card.querySelector(".plot").clientWidth) {
+  const plot = card.querySelector(".plot"), legend = card.querySelector(".legend"), warning = card.querySelector(".warning"), H = g.height; plot.replaceChildren(); legend.replaceChildren();
+  const sameRules = !other || run.reward_rules && JSON.stringify(run.reward_rules) === JSON.stringify(other.reward_rules);
+  warning.hidden = sameRules || g.key !== "reward";
+  const linesOf = (from, label, faint) => g.groups.map(id => ({ ...line(from, g, id), label:label + ", " + GROUPS[id][0], short:GROUPS[id][0], color:GROUPS[id][1], faint })).filter(q => q.pts.length);
+  const series = linesOf(run, "trained", false);
+  if (!series.length) { plot.append(el("div", last(run.columns["time/total_timesteps"]) ? "Not recorded in this run" : "No values yet", "empty")); return null; }
+  const flat = series.filter(q => q.base != null);
+  const healthy = (run.baseline.healthy || {})[g.key], references = flat.map(q => ({ value:q.base, label:"no-model, " + q.short, color:q.color, style:"dashed", dash:"5 4" }));
+  if (healthy != null) references.push({ value:healthy, label:"healthy robot, no fault", color:"var(--good)", style:"dotted", dash:"2 4" });
+  if (other) series.push(...linesOf(other, "compared run", true));
+  const entries = [], entry = (text, color, style, opacity) => { entries.push({ text, color, style, opacity }); const row = el("span"), mark = el("i"); mark.style.borderTop = `2px ${style} ${color}`; mark.style.opacity = opacity; row.append(mark, text); legend.append(row); };
+  for (const q of series) { entry(q.label, q.color, "solid", q.faint ? FAINT : 1); for (const f of references) if (flat.includes(q) && f.label === "no-model, " + q.short) entry(f.label, f.color, f.style, 1); }
+  if (healthy != null) { const f = references[references.length - 1]; entry(f.label, f.color, f.style, 1); }
+  const W = Math.max(300, width), L = 48, R = 12, T = 10, B = 42, all = series.flatMap(q => q.pts.map(p => p[1])).concat(references.map(f => f.value));
+  let lo = Math.min(...all), hi = Math.max(...all); const pad = (hi - lo) * .06 || 1; hi += pad; lo = g.key === "reward" ? lo - pad : 0;
+  const xmax = Math.max(...series.map(q => q.pts[q.pts.length - 1][0]), 1), x = v => L + v / xmax * (W - L - R), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const s = svg("svg", { viewBox:`0 0 ${W} ${H}`, height:H, role:"img", "aria-label":g.title });
+  for (const v of ticks(lo, hi, 5)) s.append(svg("line", { x1:L, x2:W - R, y1:y(v), y2:y(v), stroke:"var(--line)" }), svg("text", { x:L - 6, y:y(v) + 4, "text-anchor":"end" }, String(v)));
+  for (const v of ticks(0, xmax, 5)) s.append(svg("text", { x:x(v), y:H - 24, "text-anchor":v === 0 ? "start" : x(v) > W - 30 ? "end" : "middle" }, v.toLocaleString("en")));
+  s.append(svg("text", { x:(L + W - R) / 2, y:H - 5, "text-anchor":"middle" }, "episodes"));
+  for (const q of series) {
+    s.append(svg("polyline", { points:q.pts.map(p => x(p[0]).toFixed(1) + "," + y(p[1]).toFixed(1)).join(" "), fill:"none", stroke:q.color, "stroke-width":2, "stroke-linejoin":"round", opacity:q.faint ? FAINT : 1 }));
+    if (q.pts.length === 1) s.append(svg("circle", { cx:x(q.pts[0][0]), cy:y(q.pts[0][1]), r:4, fill:q.color }));
+  }
+  for (const f of references) s.append(svg("line", { x1:L, x2:W - R, y1:y(f.value), y2:y(f.value), stroke:f.color, "stroke-width":f.style === "dotted" ? 2 : 1.5, "stroke-dasharray":f.dash }));
+  const cross = svg("line", { y1:T, y2:H - B, stroke:"var(--muted)", visibility:"hidden" }); s.append(cross);
+  const tip = el("div", undefined, "tip"); plot.append(s, tip);
+  plot.onpointermove = e => {
+    const box = s.getBoundingClientRect(), at = ((e.clientX - box.left) / box.width * W - L) / (W - L - R) * xmax;
+    const near = q => q.pts.reduce((a, b) => Math.abs(b[0] - at) < Math.abs(a[0] - at) ? b : a), n = near(series[0])[0], px = x(n);
+    cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("visibility", "visible");
+    tip.replaceChildren(el("div", "episode " + Math.round(n).toLocaleString("en")));
+    for (const [v, label] of [...series.map(q => [near(q)[1], q.label]), ...references.map(f => [f.value, f.label])]) if (v != null) { const row = el("div"); row.append(el("b", v.toFixed(g.digits) + g.unit), " " + label); tip.append(row); }
+    tip.style.display = "block"; const left = px / W * box.width; tip.style.left = (left > box.width / 2 ? left - tip.offsetWidth - 10 : left + 10) + "px";
+  };
+  plot.onpointerleave = () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); };
+  return { svg:s, W, H, entries };
+}
+const lightColors = text => text.replace(/var\((--\w+)\)/g, (_, name) => document.styleSheets[0].cssRules[0].style.getPropertyValue(name).trim());  // saved graphs are always light
+async function picture(g) {
+  const WIDTH = 1000, SCALE = 2, PAD = 20, FONT = "system-ui, sans-serif", drawn = draw(makeCard(g), g, WIDTH);
+  if (!drawn) return null;
+  const copy = drawn.svg.cloneNode(true); copy.setAttribute("width", drawn.W); copy.prepend(svg("style", {}, `text { fill:var(--muted); font:11px ${FONT}; }`));
+  const image = new Image(); image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(lightColors(new XMLSerializer().serializeToString(copy))); await image.decode();
+  const canvas = document.createElement("canvas"), p = canvas.getContext("2d"), color = name => lightColors(`var(${name})`), places = [];
+  p.font = "13px " + FONT; let x = PAD, y = 82;
+  for (const e of drawn.entries) { const w = 30 + p.measureText(e.text).width; if (x + w > WIDTH + PAD) { x = PAD; y += 20; } places.push([x, y]); x += w + 18; }
+  canvas.width = (WIDTH + 2 * PAD) * SCALE; canvas.height = (y + 16 + drawn.H + PAD) * SCALE; p.scale(SCALE, SCALE);
+  p.fillStyle = color("--surface"); p.fillRect(0, 0, canvas.width, canvas.height);
+  p.fillStyle = color("--text"); p.font = "600 17px " + FONT; p.fillText(g.title, PAD, 32);
+  p.fillStyle = color("--muted"); p.font = "13px " + FONT; p.fillText(run.name + (other ? ", compared with " + other.name : ""), PAD, 54);
+  drawn.entries.forEach((e, i) => {
+    const [x, y] = places[i]; p.globalAlpha = e.opacity; p.strokeStyle = lightColors(e.color); p.lineWidth = 2; p.setLineDash(e.style === "dashed" ? [5, 4] : e.style === "dotted" ? [2, 4] : []);
+    p.beginPath(); p.moveTo(x, y - 4); p.lineTo(x + 22, y - 4); p.stroke(); p.globalAlpha = 1; p.fillText(e.text, x + 30, y);
+  });
+  p.drawImage(image, PAD, y + 16, drawn.W, drawn.H);
+  return canvas.toDataURL("image/png").split(",")[1];
+}
+async function save() {
+  if (!run) return;
+  $("save").disabled = true;
+  try {
+    const name = run.name, images = {};
+    for (const g of GRAPHS) { const made = await picture(g); if (made) images[g.key] = made; }
+    if (!Object.keys(images).length) { $("saved").textContent = "Nothing to save yet."; return; }
+    const reply = await fetch("/api/snaps", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ name, images }) });
+    if (!reply.ok) throw new Error();
+    $("saved").textContent = "Saved " + Object.keys(images).length + " graphs in " + (await reply.json()).folder;
+  } catch (e) { $("saved").textContent = "The graphs could not be saved."; }
+  finally { $("save").disabled = false; }
+}
+function render() {
+  if (!run) return;
+  const c = run.columns, done = last(c["time/total_timesteps"]) || 0, total = run.total_steps, fps = last(c["time/fps"]), running = run.state === "running";
+  $("state").textContent = run.state[0].toUpperCase() + run.state.slice(1); $("state").className = run.state;
+  const count = v => Math.round(v).toLocaleString("en"), episodes = last(episodesOf(run)) || 0;
+  $("episodes").textContent = count(episodes) + (total ? " of " + count(Math.max(episodes, total / stepsPerEpisode(run))) : "");
+  $("leftlabel").textContent = running ? "time left" : "training time";
+  $("left").textContent = running ? (fps && total ? duration(Math.max(0, total - done) / fps) : "–") : (last(c["time/time_elapsed"]) != null ? duration(last(c["time/time_elapsed"])) : "–");
+  $("rate").textContent = fps ? count(fps * 60 / stepsPerEpisode(run)) : "–";
+  $("fill").style.width = (total ? Math.min(100, done / total * 100) : run.state === "finished" ? 100 : 0) + "%";
+  $("note").textContent = !done ? (running ? "Training has started. The first values appear after the first update." : "This run has no data.") : running ? "Last update " + duration(run.seconds_since_update) + " ago." : "";
+  GRAPHS.forEach((g, i) => draw($("cards").children[i], g));
+}
+const load = name => fetch("/api/run?name=" + encodeURIComponent(name)).then(r => r.json());
+function fill(select, want) {
+  const keep = select.value;
+  if (select.options.length && [...select.options].map(o => o.value).join() === want.join()) return;
+  select.replaceChildren(...want.map(n => Object.assign(el("option", n || "none"), { value:n })));
+  if (want.includes(keep)) select.value = keep;
+}
+let ticket = 0, followNewest = true;
+async function refresh() {
+  const mine = ++ticket;
+  try {
+    const names = await (await fetch("/api/runs")).json();
+    fill($("run"), names); fill($("model"), names);
+    if (followNewest) $("run").value = names[0] || "";
+    if (asked.model && names.includes(asked.model)) $("model").value = asked.model;
+    asked.model = null;
+    if (!names.length) { $("note").textContent = "No training runs yet. They appear here by themselves."; return; }
+    if (!$("eval").hidden) return await refreshEvaluation();
+    fill($("other"), ["", ...names.filter(n => n !== $("run").value)]);
+    const got = await Promise.all([load($("run").value), $("other").value ? load($("other").value) : null]);
+    if (mine === ticket) { [run, other] = got; render(); }
+  } catch (e) { $("note").textContent = $("job").textContent = "The page's server is not answering. Training is not affected."; }
+}
+function makeCard(g) { const card = el("section", undefined, "card"); card.append(el("h2", g.title), el("p", g.hint, "hint"), Object.assign(el("p", "These two runs were trained with different reward rules, so their rewards cannot be compared.", "warning"), { hidden:true }), el("div", undefined, "legend"), el("div", undefined, "plot")); return card; }
+
+const LEG_NAMES = { rf:"right front", rm:"right middle", rr:"right rear", lf:"left front", lm:"left middle", lr:"left rear" }, JOINTS = ["coxa", "femur", "tibia"];
+const LEGS = Object.keys(LEG_NAMES), RIGHT = LEGS.slice(0, 3), LEFT = LEGS.slice(3);
+const STANDARD = [...LEGS.flatMap(leg => JOINTS.map(joint => joint + "_" + leg)), ...RIGHT.flatMap(r => LEFT.map(l => `femur_${r}+femur_${l}`))];  // what Evaluate all faults does
+const COLUMNS = [["forward", "Forward", 1, 1, " cm"], ["balance_percent", "Balance", 0, 1, " %"], ["tilt_95", "Tilt 95 %", 1, -1, "°"], ["largest_tilt", "Largest tilt", 1, -1, "°"], ["off_course", "Off course", 1, -1, "°"],
+  ["drift", "Drift", 1, -1, " cm"], ["touch_percent", "Legs touching", 1, -1, " %"], ["fastest_joint", "Fastest joint", 1, -1, " rad/s"], ["reward", "Reward", 0, 1, ""]];  // digits, and 1 if more is better
+const LISTED = COLUMNS.slice(0, 3), WALKS = [["healthy", "Healthy"], ["no_model", "No model"], ["model", "Model"]], SPEEDS = [.25, .5, 1, 2];
+const shown = (numbers, [key, , digits, , unit]) => numbers?.[key] == null ? "–" : numbers[key].toFixed(digits) + unit;  // older results lack the newer columns
+const faultText = fault => fault.split("+").map(f => LEG_NAMES[f.split("_")[1]] + " " + f.split("_")[0]).join(" + ");
+const modelText = model => model === "model" ? "finished model" : model === "model_stopped" ? "model when it was stopped" : "checkpoint after " + (+model.split("_")[1]).toLocaleString("en") + " steps";
+const options = (select, pairs) => { const keep = select.value; select.replaceChildren(...pairs.map(([value, text]) => Object.assign(el("option", text), { value }))); if (pairs.some(p => p[0] === keep)) select.value = keep; };
+const row = (...cells) => { const tr = el("tr"); tr.append(...cells); return tr; };
+const asked = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+let evaluation = null, fault = asked.fault || STANDARD[0], sort = { key:null, up:true }, speed = 1, shownDetail = "", evaluationTicket = 0;
+
+function remember() { history.replaceState(null, "", "#" + new URLSearchParams($("eval").hidden ? { tab:"train" } : { tab:"eval", model:$("model").value, fault })); }
+function openTab(name) {
+  for (const id of ["train", "eval"]) { $(id).hidden = id !== name; $(id + "tab").setAttribute("aria-selected", id === name); }
+  $("main").className = name === "eval" ? "wide" : "";
+  if (name === "train") document.querySelector("#film video")?.pause();
+  if (!asked.model) remember();
+  refresh();
+}
+function faultsInOrder() {
+  const more = Object.keys(evaluation.results).filter(f => !STANDARD.includes(f)).sort(), all = [...STANDARD, ...more];
+  if (!all.includes(fault)) all.push(fault);
+  const value = f => evaluation.results[f]?.walks.model?.[sort.key];
+  return sort.key ? all.sort((a, b) => (value(a) == null) - (value(b) == null) || (sort.up ? 1 : -1) * (value(a) - value(b)) || 0) : all;
+}
+function drawList() {
+  $("listhead").replaceChildren(row(...[[null, "Fault"], ...LISTED].map(([key, label]) => {
+    const head = el("th"), button = el("button", label + (key && sort.key === key ? (sort.up ? " ▲" : " ▼") : ""));
+    button.onclick = () => { sort = { key, up:sort.key === key ? !sort.up : true }; drawList(); }; head.append(button); return head;
+  })));
+  $("list").replaceChildren(...faultsInOrder().map(f => {
+    const numbers = evaluation.results[f]?.walks.model, name = el("td"); name.append(el("button", f));
+    const line = row(name, ...LISTED.map(c => el("td", shown(numbers, c))));
+    line.className = (f === fault ? "picked" : "") + (numbers || evaluation.results[f] ? "" : " empty-row"); line.onclick = () => pick(f);
+    return line;
+  }));
+}
+function drawMeans() {
+  const measured = Object.entries(evaluation.results).filter(([f, r]) => STANDARD.includes(f) && r.walks.model), rows = [];
+  for (const [title, list] of [["One faulty leg", measured.filter(m => !m[0].includes("+"))], ["Two faulty legs", measured.filter(m => m[0].includes("+"))]]) {
+    if (!list.length) continue;
+    const mean = (who, key) => list.some(([, r]) => r.walks[who][key] == null) ? null : list.reduce((sum, [, r]) => sum + r.walks[who][key], 0) / list.length;
+    rows.push(row(el("td", `${title}, mean of ${list.length}`), ...COLUMNS.map(c => {
+      const [a, b] = ["no_model", "model"].map(who => mean(who, c[0])), same = shown({ [c[0]]:a }, c) === shown({ [c[0]]:b }, c), gain = same ? 0 : c[3] * (b - a);
+      return el("td", `${shown({ [c[0]]:a }, c)} → ${shown({ [c[0]]:b }, c)}${gain > 0 ? " ▲" : gain < 0 ? " ▼" : ""}`, gain > 0 ? "better" : gain < 0 ? "worse" : "");
+    })));
+  }
+  const table = el("table"); table.append(row(el("th", "No model → model (▲ better, ▼ worse)"), ...COLUMNS.map(c => el("th", c[1]))), ...rows);
+  $("means").replaceChildren(...(rows.length ? [table] : []));
+}
+function drawDetail() {
+  const r = evaluation.results[fault], key = JSON.stringify([evaluation.name, fault, r]);
+  if (key === shownDetail) return;  // so a playing video goes on
+  shownDetail = key;
+  $("fault").textContent = faultText(fault);
+  $("which").textContent = !r ? "Not evaluated yet." : "Result of the " + modelText(r.model) + (r.walks.model?.fall_percent ? ", the robot fell with the model" : "") + (r.walks.no_model?.fall_percent ? ", the robot fell without a model" : "") + ".";
+  const link = file => "/api/result?" + new URLSearchParams({ name:evaluation.name, model:r.model, fault, file, made:r.made[file] });
+  if (r?.made.video) {
+    const video = Object.assign(el("video"), { src:link("video"), controls:true, autoplay:true, muted:true, loop:true, playsInline:true }), again = el("button", "From the start"), buttons = SPEEDS.map(s => el("button", s + "×")), bar = el("div", undefined, "speed");
+    const setSpeed = s => { speed = s; video.defaultPlaybackRate = video.playbackRate = s; buttons.forEach((b, i) => b.setAttribute("aria-pressed", SPEEDS[i] === s)); };
+    buttons.forEach((b, i) => { b.onclick = () => setSpeed(SPEEDS[i]); }); again.onclick = () => { video.currentTime = 0; video.play(); };
+    setSpeed(speed); bar.append(again, ...buttons); $("film").replaceChildren(video, bar);
+  } else $("film").replaceChildren(el("div", "No video yet", "empty"));
+  const table = el("table"); table.append(row(el("th", "20 s walk"), ...WALKS.map(w => el("th", w[1]))), ...COLUMNS.map(c => row(el("td", c[1]), ...WALKS.map(([who]) => el("td", shown(r?.walks[who], c))))));
+  $("numbers").replaceChildren(table);
+  $("graphs").replaceChildren(...["trajectory", "tilt", "position"].filter(g => r?.made[g]).map(g => {
+    const a = Object.assign(el("a", undefined, "card"), { href:link(g), target:"_blank", title:"Open larger" }); a.append(Object.assign(el("img"), { src:link(g), alt:`${g} of the three walks, ${faultText(fault)}` })); return a;
+  }));
+}
+function renderEvaluation() {
+  if (!evaluation) return;
+  const { job, model } = evaluation, busy = job?.state === "running";
+  $("evalone").disabled = $("evalall").disabled = busy || !model; $("stopjob").hidden = !busy;
+  const what = job && `${job.fault ? faultText(job.fault) : "All faults"}, ${job.name}: `;
+  $("job").textContent = busy ? what + job.text + " (" + duration(job.seconds) + ")" : job?.state === "failed" ? what + "failed. " + job.text : job?.state === "stopped" ? what + "stopped." : model ? "Ready: " + modelText(model) + "." : "This run has no saved model yet.";
+  drawMeans(); drawList(); drawDetail();
+}
+function pick(name) { fault = name; remember(); renderEvaluation(); document.querySelector(".picked").scrollIntoView({ block:"nearest" }); }
+function step(by) { const all = faultsInOrder(); pick(all[(all.indexOf(fault) + by + all.length) % all.length]); }
+async function refreshEvaluation() {
+  const name = $("model").value, mine = ++evaluationTicket; if (!name) return;
+  const got = await (await fetch("/api/evaluation?name=" + encodeURIComponent(name))).json();
+  if (mine === evaluationTicket) { evaluation = { ...got, name }; remember(); renderEvaluation(); }
+}
+async function ask(path, body) {
+  $("evalone").disabled = $("evalall").disabled = true;
+  let problem;
+  try { problem = (await (await fetch(path, { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body) })).json()).problem; } catch (e) { problem = "the server did not accept it"; }
+  await refresh();
+  if (problem) $("job").textContent = "Not started: " + problem + ".";
+}
+const secondLegs = () => { options($("leg2"), LEGS.filter(leg => leg[0] !== $("leg1").value[0]).map(leg => [leg, LEG_NAMES[leg]])); $("leg2").hidden = !$("joint2").value; };
+options($("joint1"), JOINTS.map(j => [j, j])); options($("leg1"), Object.entries(LEG_NAMES)); options($("joint2"), [["", "no second"], ...JOINTS.map(j => [j, j])]); secondLegs();
+$("leg1").onchange = $("joint2").onchange = secondLegs;
+$("show").onclick = () => {
+  const names = [$("joint1").value + "_" + $("leg1").value]; if ($("joint2").value) names.push($("joint2").value + "_" + $("leg2").value);
+  pick(names.sort((a, b) => a.split("_")[1][0] < b.split("_")[1][0] ? 1 : -1).join("+"));  // the right leg first, as in eval_data
+};
+$("before").onclick = () => step(-1); $("after").onclick = () => step(1);
+addEventListener("keydown", e => { const by = { ArrowDown:1, ArrowUp:-1 }[e.key]; if (by && evaluation && !$("eval").hidden && !e.target.closest("select, video") && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); step(by); } });
+$("evalone").onclick = () => ask("/api/evaluate", { name:$("model").value, fault });
+$("evalall").onclick = () => ask("/api/evaluate", { name:$("model").value, fault:null });
+$("stopjob").onclick = () => ask("/api/stop", {});
+$("model").onchange = refresh;
+$("traintab").onclick = () => openTab("train"); $("evaltab").onclick = () => openTab("eval");
+for (const g of GRAPHS) $("cards").append(makeCard(g));
+$("save").onclick = save;
+$("run").onchange = () => { followNewest = $("run").selectedIndex === 0; refresh(); }; $("other").onchange = refresh; addEventListener("resize", render);
+openTab(asked.tab === "eval" ? "eval" : "train"); setInterval(refresh, REFRESH_MS);
+</script>
+</body>
+</html>
