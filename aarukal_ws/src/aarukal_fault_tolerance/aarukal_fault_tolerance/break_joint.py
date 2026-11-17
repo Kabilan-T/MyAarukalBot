@@ -35,8 +35,8 @@ def swap(node, stop, start):
 
 def break_joint(node, states, joint, leg):
     for other in LEGS:
-        if states.get(two_joint_controller(other)) == "active":
-            return f"leg {other} already has a broken joint, restore it first"
+        if other[0] == leg[0] and states.get(two_joint_controller(other)) == "active":  # with two on one side the robot cannot stand
+            return f"leg {other} on the same side already has a broken joint, restore it first"
     if states.get(leg_controller(leg)) != "active":
         return f"{leg_controller(leg)} is not running"
 

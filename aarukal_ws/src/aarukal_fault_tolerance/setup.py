@@ -32,6 +32,7 @@ setup(
             'joint_status = aarukal_fault_tolerance.joint_status:main',
             'safe_leg_pose = aarukal_fault_tolerance.safe_leg_pose:main',
             'five_leg_walk = aarukal_fault_tolerance.five_leg_walk:main',
+            'fault_walk = aarukal_fault_tolerance.fault_walk:main',
             'measure_walk = aarukal_fault_tolerance.measure_walk:main',
         ],
     },

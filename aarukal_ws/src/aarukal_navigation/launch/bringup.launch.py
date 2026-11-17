@@ -65,9 +65,9 @@ def generate_launch_description():
     )
     policy = DeclareLaunchArgument(
         "policy",
-        default_value="trained_model_wave_gait_2026-12-27_15-24",
-        description="Trained model that takes over once a joint is broken and its leg is lifted. "
-                     "policy:=none uses the plain gait instead.",
+        default_value="learned_wave_gait_leg_fault",
+        description="Trained model that walks on once one or two joints are broken. "
+                     "policy:=none uses the plain slow wave gait instead.",
     )
     headless = DeclareLaunchArgument(
         "headless",
@@ -92,9 +92,9 @@ def generate_launch_description():
         launch_arguments={"run_ekf": "true"}.items(),
     )
 
-    five_leg_walk = IncludeLaunchDescription(
+    fault_walk = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
-            PathJoinSubstitution([FindPackageShare("aarukal_fault_tolerance"), "launch", "five_leg_walk.launch.py"])
+            PathJoinSubstitution([FindPackageShare("aarukal_fault_tolerance"), "launch", "fault_walk.launch.py"])
         ),
         launch_arguments={"policy": LaunchConfiguration("policy")}.items(),
     )
@@ -118,7 +118,7 @@ def generate_launch_description():
             executable="gait_engine",
             parameters=[{"use_sim_time": True}],
         ),
-        five_leg_walk,
+        fault_walk,
         odometry,
         OpaqueFunction(function=_launch_setup),
         Node(
