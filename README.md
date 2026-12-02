@@ -3,13 +3,18 @@
 MyAarukalBot is a hexapod robot; the name derives from the Tamil word
 "aarukal," meaning six legs. The project involves developing a complete
 navigation stack for the robot in simulation, covering kinematics,
-locomotion, odometry, mapping and localization, and autonomous navigation. It
-also serves as a testbed for integrating these components together and,
-eventually, for incorporating learning-based methods.
+locomotion, odometry, mapping and localization, and autonomous navigation. A
+policy trained in MuJoCo then keeps it walking when one or two of its joints
+break.
 
-Design details (why the pieces were chosen, how they connect) are in
-[docs/01_DESIGN.md](docs/01_DESIGN.md); instructions for running each stage are
-in [docs/02_USAGE.md](docs/02_USAGE.md).
+## Documentation
+
+| | |
+|---|---|
+| [Overview](docs/01_OVERVIEW.md) | Purpose, abilities, and what is in the repository |
+| [Usage](docs/02_USAGE.md) | Setup, and how to run each part |
+| [Architecture](docs/03_ARCHITECTURE.md) | Nodes, launch files, packages and design decisions |
+| [Learning](docs/04_LEARNING.md) | How the policy is trained, and its results |
 
 ## Platform Overview
 
@@ -18,7 +23,7 @@ in [docs/02_USAGE.md](docs/02_USAGE.md).
   RealSense D435i RGB-D camera, and force/torque sensors on all six feet; it
   is simulated in Gazebo and driven through ros2_control.
 
-![MyAarukalBot's model: six legs, eighteen joints, RGB-D camera up front](docs/snaps/robot_model.png)
+![MyAarukalBot's model: six legs, eighteen joints, RGB-D camera up front](docs/images/robot_model.png)
 
 - Locomotion is handled by a custom gait engine supporting tripod, wave, and
   ripple gaits, paired with a GUI control panel for manually commanding and
@@ -26,11 +31,28 @@ in [docs/02_USAGE.md](docs/02_USAGE.md).
 - State estimation combines leg-kinematic odometry with visual odometry,
   fused through a custom-built extended Kalman filter to produce the robot's
   estimated pose and velocity.
-- Mapping and navigation are handled by RTAB-Map, which builds and localizes
-  against RGB-D SLAM maps, and Nav2, which plans and executes paths using
-  those maps.
 
-![Gazebo (left) and RViz (right) during autonomous navigation: point cloud, costmap, and the planned path to a goal](docs/snaps/04_autonomous_navigation.png)
+## Navigation
+
+RTAB-Map builds a map with the RGB-D camera and finds the robot's position in it.
+Nav2 then plans a path to the goal and walks the robot there.
+
+![Gazebo (left) and RViz (right) during autonomous navigation: point cloud, costmap, and the planned path to a goal](docs/images/032_autonomous_navigation.png)
+
+Read more in [Usage](docs/02_USAGE.md#navigation) and
+[Architecture](docs/03_ARCHITECTURE.md).
+
+## Learning
+
+When a joint breaks, the robot lifts the faulty leg and keeps walking with the
+others. A policy trained with reinforcement learning in MuJoCo helps it stay
+level and on course, with up to one broken leg on each side.
+
+![Three walks next to each other: the healthy robot, the robot with two broken joints and no model, and the same with the trained model](docs/images/064_walk_femur_rm_coxa_lr.gif)
+
+*Healthy robot, two broken joints without the policy, and the same with it.*
+
+Read more in [Learning](docs/04_LEARNING.md).
 
 ---
 
